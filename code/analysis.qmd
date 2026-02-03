@@ -61,7 +61,7 @@ group_colors <- c("Influencer" = "#e07b39", "Institutional" = "#1a3c5a")
 
 # Abstract {.unnumbered}
 
-This study examines the attention economy of Catholic influencers in Croatia, comparing their digital performance against institutional Church actors. Drawing on the DigiKat database of over 600,000 posts published between 2021 and 2024, we test five hypotheses derived from attention economics theory. Results demonstrate that attention among influencers follows power law distributions with extreme concentration, influencer actors achieve significantly higher engagement rates than institutional communicators, platform strategies differ markedly between actor categories, and thematic specialization patterns reveal distinct niches. These findings extend attention economics scholarship to religious communication contexts while providing empirical evidence of an institutional attention deficit in Croatian Catholic digital media.
+This study examines the attention economy of Catholic influencers in Croatia, comparing their digital performance against institutional Church actors. Drawing on the DigiKat database of over 600,000 posts published between 2021 and 2026 we test five hypotheses derived from attention economics theory. Results demonstrate that attention among influencers follows power law distributions with extreme concentration, influencer actors achieve significantly higher engagement rates than institutional communicators, platform strategies differ markedly between actor categories, and thematic specialization patterns reveal distinct niches. These findings extend attention economics scholarship to religious communication contexts while providing empirical evidence of an institutional attention deficit in Croatian Catholic digital media.
 
 **Keywords:** attention economics, religious influencers, digital media, Catholic Church, Croatia, platform strategy
 
@@ -100,8 +100,8 @@ Herbert Simon articulated the foundational insight of attention economics when h
 
 dta <- readRDS("C:/Users/lsikic/Luka C/HKS/Projekti/Digitalni Kat/SHKM/DigiKat/data/merged_comprehensive.rds") %>%
   filter(SOURCE_TYPE != "tiktok", !is.na(SOURCE_TYPE)) %>%
-  filter(DATE >= as.Date("2021-01-01") & DATE <= as.Date("2024-12-31")) %>%
-  filter(year >= 2021 & year <= 2024)
+  filter(DATE >= as.Date("2021-01-01") & DATE <= as.Date("2025-12-31")) %>%
+  filter(year >= 2021 & year <= 2025)
 
 setDT(dta)
 
