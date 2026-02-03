@@ -1,0 +1,774 @@
+---
+title: "Catholic Influencers and the Institutional Attention Deficit"
+subtitle: "Attention Capture Strategies in Croatian Religious Digital Media"
+author: "DigiKat Project"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    code-fold: true
+    code-summary: "Show code"
+    theme: cosmo
+    fig-width: 10
+    fig-height: 6
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| label: setup
+#| include: false
+
+library(tidyverse)
+library(data.table)
+library(scales)
+library(ggplot2)
+library(knitr)
+library(kableExtra)
+library(ineq)
+library(viridis)
+library(lubridate)
+
+theme_set(theme_minimal(base_size = 12) +
+          theme(
+            plot.title = element_text(face = "bold", size = 14),
+            plot.subtitle = element_text(color = "gray40"),
+            legend.position = "bottom",
+            panel.grid.minor = element_blank()
+          ))
+
+platform_colors <- c(
+  "web" = "#4285F4", "facebook" = "#1877F2", "instagram" = "#E4405F",
+  "youtube" = "#FF0000", "twitter" = "#1DA1F2", "forum" = "#FF6600",
+  "reddit" = "#FF4500", "comment" = "#808080"
+)
+
+actor_colors <- c(
+  "Institutional Official" = "#1a3c5a", "Diocesan" = "#2c5f7c",
+  "Independent Media" = "#4a9c6d", "Individual Priests" = "#e07b39",
+  "Charismatic Communities" = "#c44536", "Religious Orders" = "#6b4c9a",
+  "Youth Organizations" = "#eab308", "Academic" = "#64748b",
+  "Lay Influencers" = "#ec4899", "Other" = "#94a3b8"
+)
+
+group_colors <- c("Influencer" = "#e07b39", "Institutional" = "#1a3c5a")
+```
+
+# Abstract {.unnumbered}
+
+This study examines the attention economy of Catholic influencers in Croatia, comparing their digital performance against institutional Church actors. Drawing on the DigiKat database of over 600,000 posts published between 2021 and 2024, we test five hypotheses derived from attention economics theory. Results demonstrate that attention among influencers follows power law distributions with extreme concentration, influencer actors achieve significantly higher engagement rates than institutional communicators, platform strategies differ markedly between actor categories, and thematic specialization patterns reveal distinct niches. These findings extend attention economics scholarship to religious communication contexts while providing empirical evidence of an institutional attention deficit in Croatian Catholic digital media.
+
+**Keywords:** attention economics, religious influencers, digital media, Catholic Church, Croatia, platform strategy
+
+---
+
+# Introduction
+
+The rise of digital influencers has transformed communication landscapes across virtually every sector, yet religious contexts remain understudied in the growing scholarship on influencer economies. Croatia presents a compelling case for examining religious influencer dynamics. With approximately 86 percent of the population identifying as Roman Catholic, the Church maintains substantial institutional presence including a national bishops conference, diocesan communication offices, Catholic media outlets, and educational institutions. Yet this institutional infrastructure does not automatically translate into digital visibility.
+
+This study applies the attention economics framework to analyze the structure and dynamics of Catholic influencers in Croatia. We define Catholic influencers as digital actors who build personal or community brands around religious content and achieve audience engagement through platform native communication strategies rather than institutional authority alone.
+
+
+# Theoretical Framework
+
+## Attention Scarcity in Digital Environments
+
+Herbert Simon articulated the foundational insight of attention economics when he observed that information abundance creates attention scarcity. Michael Goldhaber extended this framework by proposing attention itself as the primary currency of digital economies. Thomas Davenport and John Beck formalized attention management as an organizational imperative.
+
+## Hypotheses
+
+**H1:** Attention among Catholic influencers follows a power law distribution (Gini > 0.70, R² > 0.85).
+
+**H2:** Catholic influencers achieve higher engagement rates than institutional actors.
+
+**H3:** Influencers concentrate on social media platforms while institutions maintain stronger web presence (Cramers V > 0.20).
+
+**H4:** Influencers and institutions specialize in distinct topics (JS divergence > 0.15).
+
+**H5:** Among influencers, attention capture success is predicted by posting frequency and platform choice.
+
+
+# Data and Methods
+
+```{r load-data}
+#| label: load-data
+
+dta <- readRDS("C:/Users/lsikic/Luka C/HKS/Projekti/Digitalni Kat/SHKM/DigiKat/data/merged_comprehensive.rds") %>%
+  filter(SOURCE_TYPE != "tiktok", !is.na(SOURCE_TYPE)) %>%
+  filter(DATE >= as.Date("2021-01-01") & DATE <= as.Date("2024-12-31")) %>%
+  filter(year >= 2021 & year <= 2024)
+
+setDT(dta)
+
+n_posts <- nrow(dta)
+n_sources <- uniqueN(dta$FROM)
+date_min <- min(dta$DATE, na.rm = TRUE)
+date_max <- max(dta$DATE, na.rm = TRUE)
+
+cat("Database loaded:", format(n_posts, big.mark = ","), "posts from", 
+    format(n_sources, big.mark = ","), "sources\n")
+```
+
+```{r corpus-overview-table}
+#| label: corpus-overview-table
+
+tibble(
+  Metric = c("Total posts", "Unique sources", "Date range", "Platforms"),
+  Value = c(format(n_posts, big.mark = ","), format(n_sources, big.mark = ","),
+            paste(date_min, "to", date_max), paste(unique(dta$SOURCE_TYPE), collapse = ", "))
+) %>%
+  kable(caption = "Table 1. Corpus overview") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r actor-classification}
+#| label: actor-classification
+
+manual_overrides <- list(
+  "Institutional Official" = c(
+    "hrvatska biskupska konferencija", "hbk", "tiskovni ured hbk", 
+    "hrvatska katolička mreža", "hrvatska katolicka mreza", "hkm",
+    "informativna katolička agencija", "informativna katolicka agencija", "ika",
+    "hrvatski katolički radio", "hrvatski katolicki radio", "hkr",
+    "radio marija", "radiomarija", "caritas", "hrvatski caritas"
+  ),
+  "Independent Media" = c(
+    "laudato tv", "laudatotv", "laudato.tv", "laudato.hr", "laudato",
+    "bitno.net", "bitno", "glas koncila", "glaskoncila", 
+    "nova eva", "nova-eva", "verbum", "kršćanska sadašnjost", "krscanska sadasnjost",
+    "katolički tjednik", "katolicki tjednik", "svjetlo riječi", "svjetlo rijeci",
+    "mir i dobro", "novizivot.net", "novi zivot", "novi život",
+    "totus tuus", "katolik.hr", "živo vrelo", "zivo vrelo"
+  ),
+  "Charismatic Communities" = c(
+    "božja pobjeda", "bozja pobjeda", "bozjapobjeda",
+    "muževni budite", "muzevni budite", "muzevnibudite",
+    "cenacolo", "zajednica cenacolo", "srce isusovo", "srceisuovo", 
+    "molitvena zajednica", "molitvena snaga", "dom molitve", "duhovna obnova", 
+    "neokatekumenat", "fokolari", "fokolarini", "focolare", 
+    "emmanuel", "cursillo", "karizmatska obnova", "međugorje", "medjugorje"
+  ),
+  "Lay Influencers" = c(
+    "katolička obitelj", "katolicka obitelj", "marija majka isusova",
+    "božanske molitve", "bozanske molitve", "moćne molitve", "mocne molitve",
+    "katoličke molitve", "katolicke molitve", "hrana za dušu", "hrana za dusu", 
+    "dijete vjere", "kapljice ljubavi božje", "kapljice ljubavi bozje", 
+    "jutarnja molitva duhu svetom", "blago molitve", "biblija krunice molitve", 
+    "molitve bogu", "duhovne poruke i inspiracija", "duhovni kutak", 
+    "vojnik sreće", "vojnik srece", "pulherissimus", "pod smokvom", 
+    "kršćanstvo", "krscanstvo", "vjera", "molitva dana", "riječ dana", "rijec dana", 
+    "evanđelje dana", "evandelje dana", "svetac dana", "gospa", "krunica", "rozarij", 
+    "sveti josip", "sveti ante", "sveta terezija", "sveti pio", "sveti franjo", 
+    "katolička inspiracija", "duhovne misli", "put vjere", "život u kristu", 
+    "katolička mama", "obitelj i vjera", "za život", "zazivot", 
+    "mladi katolici", "isus te voli", "bog te voli", "dobro jutro s bogom"
+  ),
+  "Diocesan" = c(
+    "zagrebačka nadbiskupija", "zagrebacka nadbiskupija",
+    "splitsko-makarska nadbiskupija", "riječka nadbiskupija", "rijecka nadbiskupija",
+    "đakovačko-osječka nadbiskupija", "djakovacko-osjecka nadbiskupija",
+    "zadarska nadbiskupija", "sisačka biskupija", "sisacka biskupija",
+    "varaždinska biskupija", "varazdinska biskupija", "bjelovarsko-križevačka biskupija", 
+    "gospićko-senjska biskupija", "porečko-pulska biskupija", "krčka biskupija", 
+    "dubrovačka biskupija", "dubrovacka biskupija", "šibenska biskupija", "sibenska biskupija",
+    "hvarska biskupija", "požeška biskupija", "križevačka eparhija", "vojni ordinarijat"
+  ),
+  "Youth Organizations" = c(
+    "susret hrvatske katoličke mladeži", "susret hrvatske katolicke mladezi",
+    "shkm", "frama", "katolička akcija", "katolicka akcija", 
+    "sveučilišna kapelanija", "studentska kapelanija", "pastoral mladih", 
+    "ministranti", "katolički univerzitetski centar", "kuc", "salezijanska mladež"
+  ),
+  "Academic" = c(
+    "hrvatsko katoličko sveučilište", "hrvatsko katolicko sveuciliste", "hks", "unicath", 
+    "katolički bogoslovni fakultet", "katolicki bogoslovni fakultet", "kbf", 
+    "teologija u rijeci", "teologija u splitu", "teologija u đakovu",
+    "filozofski fakultet družbe isusove", "ffrz", "bogoslovija", "sjemenište"
+  ),
+  "Religious Orders" = c(
+    "franjevci", "franjevački", "franjevacki", "mala braća", "kapucini", "kapucinski",
+    "isusovci", "isusovački", "isusovacki", "družba isusova", "druzba isusova",
+    "dominikanci", "dominikanski", "salezijanci", "salezijanski", "don bosco",
+    "karmelićani", "karmelicani", "karmel", "benediktinci", "benediktinski",
+    "pavlini", "pavlinski", "trapisti", "augustinci", "lazaristi", "vincencijanci",
+    "sestre", "redovnice", "časne sestre", "casne sestre", "dominikanke", "franjevke", 
+    "karmelićanke", "milosrdnice", "školske sestre", "uršulinke", "ursulinke",
+    "klarise", "služavke malog isusa", "klanjateljice"
+  )
+)
+
+secular_exclusions <- c(
+  "slobodnadalmacija", "vecernji", "jutarnji", "24sata", "index.hr", "index",
+  "net.hr", "tportal", "dnevnik.hr", "dnevnik", "novilist", "telegram.hr",
+  "hrt.hr", "hrt", "rtl.hr", "rtl", "n1info", "nova tv", "novatv",
+  "direktno.hr", "nacional", "dnevno.hr", "7dnevno", "story.hr", "gloria.hr", 
+  "glas slavonije", "glas istre", "zadarski list", "dubrovački vjesnik",
+  "hkv.hr", "hkv", "narod.hr", "maxportal", "novosti.hr",
+  "forum.hr", "reddit", "anonymous_user", "wikipedia"
+)
+
+diocesan_patterns <- c("biskupij", "nadbiskupij", "eparhij", "ordinarijat")
+order_patterns <- c("franjev", "isusov", "dominikan", "salezijan", "karmel", "benediktin", "kapucin")
+female_order_patterns <- c("sestre", "redovnic", "klarise", "karmelićank", "dominikank", "franjevk", "uršulink", "milosrdnic")
+charismatic_patterns <- c("molitven", "duhov", "obnov", "karizmat", "zajednic")
+priest_prefixes <- c("fra ", "don ", "vlč.", "vlc.", "msgr.", "mons.", "o. ", "pater ")
+lay_devotional <- c("vjera", "molitva", "molitve", "isus", "krist", "gospa", "marija",
+                    "sveti", "svetac", "evanđelj", "evandelj", "duhovn", "biblij", "krunic", "rozarij")
+lay_exclude <- c(".hr", ".net", ".com", "portal", "vijesti", "news", "radio", "tv",
+                 "agencija", "biskupij", "nadbiskupij", "fakultet", "sveučilište")
+
+classify_actor_v5 <- function(from_val, url_val = NA, platform_val = NA) {
+  from_lower <- tolower(trimws(as.character(from_val)))
+  url_lower <- tolower(ifelse(is.na(url_val), "", as.character(url_val)))
+  platform_lower <- tolower(ifelse(is.na(platform_val), "", as.character(platform_val)))
+  combined <- paste(from_lower, url_lower)
+  
+  match_any <- function(patterns, text) {
+    any(sapply(patterns, function(p) grepl(p, text, fixed = TRUE)))
+  }
+  
+  for (actor_type in names(manual_overrides)) {
+    if (match_any(manual_overrides[[actor_type]], from_lower)) return(actor_type)
+  }
+  if (match_any(secular_exclusions, combined)) return("Other")
+  
+  is_parish <- grepl("^župa|^zupa|župi|zupi|župna|zupna", from_lower, ignore.case = TRUE)
+  if (match_any(diocesan_patterns, from_lower) || is_parish) return("Diocesan")
+  if (match_any(order_patterns, from_lower) || match_any(female_order_patterns, from_lower)) return("Religious Orders")
+  if (match_any(charismatic_patterns, from_lower)) return("Charismatic Communities")
+  if (match_any(priest_prefixes, from_lower)) return("Individual Priests")
+  
+  if (platform_lower %in% c("facebook", "instagram", "youtube", "twitter")) {
+    if (match_any(lay_devotional, from_lower) && !match_any(lay_exclude, from_lower)) {
+      return("Lay Influencers")
+    }
+  }
+  return("Other")
+}
+
+dta[, ACTOR_TYPE := mapply(classify_actor_v5, FROM, URL, SOURCE_TYPE)]
+cat("\nClassification complete:\n")
+print(dta[, .N, by = ACTOR_TYPE][order(-N)])
+```
+
+```{r actor-grouping}
+#| label: actor-grouping
+
+dta[, Actor_Group := fifelse(
+  ACTOR_TYPE %in% c("Lay Influencers", "Individual Priests", "Charismatic Communities"),
+  "Influencer",
+  fifelse(ACTOR_TYPE %in% c("Institutional Official", "Diocesan", "Academic"),
+          "Institutional", NA_character_)
+)]
+
+group_summary <- dta[!is.na(Actor_Group), .(
+  Sources = uniqueN(FROM), Posts = .N,
+  Total_Interactions = sum(INTERACTIONS, na.rm = TRUE),
+  Mean_Interactions = mean(INTERACTIONS, na.rm = TRUE)
+), by = Actor_Group]
+
+group_summary %>%
+  mutate(Sources = format(Sources, big.mark = ","), Posts = format(Posts, big.mark = ","),
+         Total_Interactions = format(Total_Interactions, big.mark = ","),
+         Mean_Interactions = sprintf("%.1f", Mean_Interactions)) %>%
+  kable(col.names = c("Actor Group", "Sources", "Posts", "Total Interactions", "Mean Int."),
+        caption = "Table 2. Actor grouping summary") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r actor-type-detail}
+#| label: actor-type-detail
+
+actor_summary <- dta[, .(
+  Sources = uniqueN(FROM), Posts = .N,
+  Total_Interactions = sum(INTERACTIONS, na.rm = TRUE),
+  Mean_Interactions = mean(INTERACTIONS, na.rm = TRUE)
+), by = ACTOR_TYPE][order(-Total_Interactions)]
+
+total_posts <- sum(actor_summary$Posts)
+total_int <- sum(actor_summary$Total_Interactions)
+actor_summary[, `:=`(Post_Share = Posts / total_posts * 100, Engagement_Share = Total_Interactions / total_int * 100)]
+
+actor_summary %>%
+  mutate(Sources = format(Sources, big.mark = ","), Posts = format(Posts, big.mark = ","),
+         Total_Interactions = format(Total_Interactions, big.mark = ","),
+         Mean_Interactions = sprintf("%.1f", Mean_Interactions),
+         Post_Share = sprintf("%.1f%%", Post_Share),
+         Engagement_Share = sprintf("%.1f%%", Engagement_Share)) %>%
+  kable(col.names = c("Actor Type", "Sources", "Posts", "Interactions", "Mean Int.", "Post %", "Eng. %"),
+        caption = "Table 3. Actor type distribution") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+
+# Results
+
+## Analysis 1: Attention Inequality (H1)
+
+```{r h1-data-prep}
+#| label: h1-data-prep
+
+influencers <- dta[ACTOR_TYPE %in% c("Lay Influencers", "Individual Priests", "Charismatic Communities")]
+cat("Influencers:", format(nrow(influencers), big.mark = ","), "posts from", uniqueN(influencers$FROM), "sources\n")
+
+influencer_sources <- influencers[, .(
+  Posts = .N, Total_Interactions = sum(INTERACTIONS, na.rm = TRUE),
+  Actor_Type = first(ACTOR_TYPE),
+  Primary_Platform = names(sort(table(SOURCE_TYPE), decreasing = TRUE))[1]
+), by = FROM][order(-Total_Interactions)]
+
+influencer_sources[, Rank := .I]
+total_influencer_int <- sum(influencer_sources$Total_Interactions)
+influencer_sources[, Cumulative_Interactions := cumsum(Total_Interactions) / total_influencer_int * 100]
+influencer_sources[, Cumulative_Sources := .I / .N * 100]
+```
+
+```{r h1-concentration-metrics}
+#| label: h1-concentration-metrics
+
+gini_influencers <- Gini(influencer_sources$Total_Interactions)
+n_inf_sources <- nrow(influencer_sources)
+cr10_inf <- sum(influencer_sources[1:min(10, n_inf_sources), Total_Interactions]) / total_influencer_int * 100
+top10pct_n <- ceiling(n_inf_sources * 0.10)
+cr_top10pct_inf <- sum(influencer_sources[1:top10pct_n, Total_Interactions]) / total_influencer_int * 100
+
+influencer_positive <- influencer_sources[Total_Interactions > 0]
+log_model_inf <- lm(log(Total_Interactions) ~ log(Rank), data = influencer_positive)
+slope_inf <- coef(log_model_inf)[2]
+r_squared_inf <- summary(log_model_inf)$r.squared
+
+tibble(
+  Metric = c("Gini Coefficient", "CR10", "Top 10%", "Power Law R²"),
+  Value = c(sprintf("%.3f", gini_influencers), sprintf("%.1f%%", cr10_inf),
+            sprintf("%.1f%%", cr_top10pct_inf), sprintf("%.3f", r_squared_inf)),
+  Threshold = c("> 0.70", "> 40%", "", "> 0.85"),
+  Result = c(ifelse(gini_influencers > 0.70, "Supported", "Not supported"),
+             ifelse(cr10_inf > 40, "Supported", ""), "",
+             ifelse(r_squared_inf > 0.85, "Supported", "Not supported"))
+) %>%
+  kable(caption = "Table 4. Concentration metrics") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r fig-h1-lorenz}
+#| label: fig-h1-lorenz
+#| fig-cap: "Lorenz curve of engagement inequality among Catholic influencers."
+#| fig-height: 6
+
+ggplot(influencer_sources, aes(x = Cumulative_Sources, y = Cumulative_Interactions)) +
+  geom_line(color = "#e07b39", linewidth = 1.2) +
+  geom_abline(slope = 1, linetype = "dashed", color = "gray50") +
+  geom_ribbon(aes(ymin = Cumulative_Sources, ymax = Cumulative_Interactions), fill = "#e07b39", alpha = 0.3) +
+  annotate("text", x = 70, y = 30, label = paste0("Gini = ", round(gini_influencers, 3)), size = 5, fontface = "bold") +
+  scale_x_continuous(labels = function(x) paste0(x, "%")) +
+  scale_y_continuous(labels = function(x) paste0(x, "%")) +
+  labs(title = "Lorenz Curve of Influencer Attention", x = "Cumulative % of Sources", y = "Cumulative % of Engagement")
+```
+
+```{r fig-h1-powerlaw}
+#| label: fig-h1-powerlaw
+#| fig-cap: "Rank engagement distribution on log log scale."
+#| fig-height: 5
+
+ggplot(influencer_positive, aes(x = Rank, y = Total_Interactions)) +
+  geom_point(alpha = 0.4, color = "#e07b39") +
+  geom_smooth(method = "lm", color = "#1a3c5a", se = FALSE) +
+  scale_x_log10(labels = comma) + scale_y_log10(labels = comma) +
+  annotate("text", x = 3, y = min(influencer_positive$Total_Interactions) * 30,
+           label = paste0("R² = ", round(r_squared_inf, 3)), hjust = 0, fontface = "bold") +
+  labs(title = "Power Law Distribution", x = "Rank (log)", y = "Interactions (log)")
+```
+
+```{r h1-top-influencers}
+#| label: h1-top-influencers
+
+influencer_sources[1:15] %>%
+  mutate(Share = sprintf("%.2f%%", Total_Interactions / total_influencer_int * 100),
+         Posts = format(Posts, big.mark = ","),
+         Total_Interactions = format(Total_Interactions, big.mark = ",")) %>%
+  select(Rank, FROM, Actor_Type, Primary_Platform, Posts, Total_Interactions, Share) %>%
+  kable(col.names = c("Rank", "Source", "Type", "Platform", "Posts", "Interactions", "Share"),
+        caption = "Table 5. Top 15 influencers") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+
+## Analysis 2: Institutional Attention Deficit (H2)
+
+```{r h2-engagement-rates}
+#| label: h2-engagement-rates
+
+source_engagement <- dta[!is.na(Actor_Group), .(
+  Posts = .N, Total_Interactions = sum(INTERACTIONS, na.rm = TRUE),
+  Engagement_Rate = mean(INTERACTIONS, na.rm = TRUE),
+  Actor_Group = first(Actor_Group), ACTOR_TYPE = first(ACTOR_TYPE)
+), by = FROM]
+
+cat("Influencer sources:", sum(source_engagement$Actor_Group == "Influencer"), "\n")
+cat("Institutional sources:", sum(source_engagement$Actor_Group == "Institutional"), "\n")
+```
+
+```{r h2-engagement-summary}
+#| label: h2-engagement-summary
+
+source_engagement[, .(N = .N, Mean = mean(Engagement_Rate, na.rm = TRUE),
+                      Median = median(Engagement_Rate, na.rm = TRUE),
+                      SD = sd(Engagement_Rate, na.rm = TRUE)), by = ACTOR_TYPE][order(-Median)] %>%
+  mutate(Mean = sprintf("%.1f", Mean), Median = sprintf("%.1f", Median), SD = sprintf("%.1f", SD)) %>%
+  kable(col.names = c("Actor Type", "N", "Mean", "Median", "SD"),
+        caption = "Table 6. Engagement by actor type") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r h2-statistical-tests}
+#| label: h2-statistical-tests
+
+wilcox_result <- wilcox.test(Engagement_Rate ~ Actor_Group, data = source_engagement)
+n1 <- sum(source_engagement$Actor_Group == "Influencer")
+n2 <- sum(source_engagement$Actor_Group == "Institutional")
+r_biserial <- 1 - (2 * wilcox_result$statistic) / (n1 * n2)
+
+tibble(Test = "Wilcoxon", Statistic = paste("W =", format(wilcox_result$statistic, big.mark = ",")),
+       p = format.pval(wilcox_result$p.value, digits = 3), Effect = paste0("r = ", round(r_biserial, 3)),
+       Result = ifelse(wilcox_result$p.value < 0.05, "H2 supported", "H2 not supported")) %>%
+  kable(caption = "Table 7. Statistical test") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r fig-h2-violin}
+#| label: fig-h2-violin
+#| fig-cap: "Engagement distributions by actor group."
+#| fig-height: 6
+
+eng_plot_data <- source_engagement[Engagement_Rate < quantile(Engagement_Rate, 0.95, na.rm = TRUE)]
+
+ggplot(eng_plot_data, aes(x = Actor_Group, y = Engagement_Rate, fill = Actor_Group)) +
+  geom_violin(alpha = 0.7) + geom_boxplot(width = 0.2, fill = "white", outlier.shape = NA) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 4, color = "red") +
+  scale_fill_manual(values = group_colors) +
+  labs(title = "Engagement by Actor Group", x = NULL, y = "Mean Interactions per Post") +
+  theme(legend.position = "none")
+```
+
+```{r fig-h2-actortype}
+#| label: fig-h2-actortype
+#| fig-cap: "Median engagement by actor type."
+#| fig-height: 6
+
+source_engagement[, .(Median = median(Engagement_Rate, na.rm = TRUE),
+                      Q1 = quantile(Engagement_Rate, 0.25, na.rm = TRUE),
+                      Q3 = quantile(Engagement_Rate, 0.75, na.rm = TRUE),
+                      Actor_Group = first(Actor_Group)), by = ACTOR_TYPE][order(-Median)] %>%
+  ggplot(aes(x = reorder(ACTOR_TYPE, Median), y = Median, fill = Actor_Group)) +
+  geom_col(width = 0.7) + geom_errorbar(aes(ymin = Q1, ymax = Q3), width = 0.2) +
+  coord_flip() + scale_fill_manual(values = group_colors, na.value = "gray70") +
+  labs(title = "Median Engagement by Actor Type", x = NULL, y = "Median Interactions per Post")
+```
+
+
+## Analysis 3: Platform Strategy (H3)
+
+```{r h3-platform-distribution}
+#| label: h3-platform-distribution
+
+platform_dist <- dta[!is.na(Actor_Group), .(Posts = .N), by = .(Actor_Group, SOURCE_TYPE)]
+platform_dist[, Share := Posts / sum(Posts) * 100, by = Actor_Group]
+
+dcast(platform_dist, SOURCE_TYPE ~ Actor_Group, value.var = "Share", fill = 0) %>%
+  mutate(Difference = Influencer - Institutional,
+         Influencer = sprintf("%.1f%%", Influencer),
+         Institutional = sprintf("%.1f%%", Institutional),
+         Difference = sprintf("%+.1f pp", as.numeric(gsub("%", "", Difference)))) %>%
+  kable(col.names = c("Platform", "Influencer", "Institutional", "Diff"),
+        caption = "Table 8. Platform distribution") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r h3-chi-square}
+#| label: h3-chi-square
+
+platform_table <- table(dta[!is.na(Actor_Group)]$SOURCE_TYPE, dta[!is.na(Actor_Group)]$Actor_Group)
+chisq_result <- chisq.test(platform_table)
+cramers_v <- sqrt(chisq_result$statistic / (sum(platform_table) * (min(dim(platform_table)) - 1)))
+
+tibble(Test = "Chi square", Statistic = paste("χ² =", round(chisq_result$statistic, 0)),
+       df = chisq_result$parameter, p = format.pval(chisq_result$p.value, digits = 3),
+       V = sprintf("%.3f", cramers_v),
+       Result = ifelse(cramers_v > 0.20, "H3 supported", "H3 not supported")) %>%
+  kable(caption = "Table 9. Platform association test") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r fig-h3-platform}
+#| label: fig-h3-platform
+#| fig-cap: "Platform distribution by actor group."
+#| fig-height: 6
+
+ggplot(platform_dist, aes(x = reorder(SOURCE_TYPE, -Share), y = Share, fill = Actor_Group)) +
+  geom_col(position = "dodge", width = 0.7) + scale_fill_manual(values = group_colors) +
+  labs(title = "Platform Distribution", x = NULL, y = "Share (%)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r fig-h3-efficiency}
+#| label: fig-h3-efficiency
+#| fig-cap: "Engagement efficiency heatmap."
+#| fig-height: 5
+
+dta[!is.na(Actor_Group), .(Efficiency = mean(INTERACTIONS, na.rm = TRUE)), by = .(Actor_Group, SOURCE_TYPE)] %>%
+  ggplot(aes(x = SOURCE_TYPE, y = Actor_Group, fill = Efficiency)) +
+  geom_tile(color = "white") + geom_text(aes(label = sprintf("%.0f", Efficiency)), size = 3) +
+  scale_fill_viridis(option = "plasma", direction = -1) +
+  labs(title = "Engagement Efficiency", x = NULL, y = NULL) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+
+## Analysis 4: Thematic Differentiation (H4)
+
+```{r h4-thematic-prep}
+#| label: h4-thematic-prep
+
+thematic_keywords <- list(
+  "Devotional" = c("molitv", "isus", "gospa", "marij", "sveti", "blagoslov", "krunic"),
+  "Liturgical" = c("misa", "sakrament", "euharist", "ispovijed", "krštenje", "liturgij"),
+  "Institutional" = c("biskupij", "nadbiskup", "papa", "vatikan", "sinod", "dokument"),
+  "Social" = c("obitelj", "mladi", "odgoj", "škola", "karita", "siromašn", "pravda"),
+  "Political" = c("izbor", "vlada", "zakon", "pobačaj", "lgbt", "gender"),
+  "Community" = c("župan", "zajednic", "susret", "hodočašć", "proslav", "blagdan")
+)
+
+detect_themes <- function(text) {
+  if (is.na(text) || nchar(text) < 10) return(NA_character_)
+  text_lower <- tolower(text)
+  matches <- sapply(names(thematic_keywords), function(theme) {
+    any(sapply(thematic_keywords[[theme]], function(kw) grepl(kw, text_lower)))
+  })
+  if (sum(matches) == 0) return("Other")
+  return(names(which.max(matches)))
+}
+
+set.seed(42)
+theme_sample <- dta[sample(.N, min(50000, .N))]
+theme_sample[, Theme := sapply(FULL_TEXT, detect_themes)]
+theme_dist <- theme_sample[!is.na(Actor_Group) & !is.na(Theme), .(N = .N), by = .(Actor_Group, Theme)]
+theme_dist[, Share := N / sum(N), by = Actor_Group]
+```
+
+```{r h4-theme-table}
+#| label: h4-theme-table
+
+theme_wide <- dcast(theme_dist, Theme ~ Actor_Group, value.var = "Share", fill = 0)
+theme_wide[, Difference := Influencer - Institutional]
+
+theme_wide %>%
+  mutate(Influencer = sprintf("%.1f%%", Influencer * 100),
+         Institutional = sprintf("%.1f%%", Institutional * 100),
+         Difference = sprintf("%+.1f pp", Difference * 100)) %>%
+  kable(col.names = c("Theme", "Influencer", "Institutional", "Diff"),
+        caption = "Table 10. Thematic distribution") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r h4-js-divergence}
+#| label: h4-js-divergence
+
+js_divergence <- function(p, q) {
+  p <- p + 1e-10; q <- q + 1e-10; p <- p / sum(p); q <- q / sum(q)
+  m <- 0.5 * (p + q); 0.5 * sum(p * log2(p/m)) + 0.5 * sum(q * log2(q/m))
+}
+
+all_themes <- unique(theme_dist$Theme)
+inf_vec <- sapply(all_themes, function(t) { v <- theme_dist[Actor_Group == "Influencer" & Theme == t, Share]; if (length(v) == 0) 0 else v })
+inst_vec <- sapply(all_themes, function(t) { v <- theme_dist[Actor_Group == "Institutional" & Theme == t, Share]; if (length(v) == 0) 0 else v })
+js_div <- js_divergence(inf_vec, inst_vec)
+
+tibble(Metric = "Jensen Shannon Divergence", Value = sprintf("%.3f", js_div),
+       Threshold = "> 0.15", Result = ifelse(js_div > 0.15, "H4 supported", "H4 not supported")) %>%
+  kable(caption = "Table 11. Thematic divergence") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r fig-h4-theme}
+#| label: fig-h4-theme
+#| fig-cap: "Thematic specialization differences."
+#| fig-height: 5
+
+theme_plot <- merge(theme_dist[Actor_Group == "Influencer", .(Theme, Influencer = Share)],
+                    theme_dist[Actor_Group == "Institutional", .(Theme, Institutional = Share)],
+                    by = "Theme", all = TRUE)
+theme_plot[is.na(Influencer), Influencer := 0]
+theme_plot[is.na(Institutional), Institutional := 0]
+theme_plot[, Diff := Influencer - Institutional]
+
+ggplot(theme_plot, aes(x = reorder(Theme, Diff), y = Diff * 100, fill = Diff > 0)) +
+  geom_col(width = 0.7) + geom_hline(yintercept = 0) + coord_flip() +
+  scale_fill_manual(values = c("TRUE" = "#e07b39", "FALSE" = "#1a3c5a")) +
+  labs(title = "Thematic Specialization", x = NULL, y = "Difference (pp)") +
+  theme(legend.position = "none")
+```
+
+
+## Analysis 5: Success Factors (H5)
+
+```{r h5-prep}
+#| label: h5-prep
+
+influencer_model_data <- influencers[, .(
+  Total_Interactions = sum(INTERACTIONS, na.rm = TRUE),
+  Posts = .N,
+  Platforms = uniqueN(SOURCE_TYPE),
+  Pct_Facebook = sum(SOURCE_TYPE == "facebook") / .N * 100,
+  Pct_Instagram = sum(SOURCE_TYPE == "instagram") / .N * 100,
+  Is_Priest = as.integer(first(ACTOR_TYPE) == "Individual Priests"),
+  Is_Charismatic = as.integer(first(ACTOR_TYPE) == "Charismatic Communities"),
+  ACTOR_TYPE = first(ACTOR_TYPE)
+), by = FROM]
+
+model_data <- influencer_model_data[Posts >= 5 & Total_Interactions > 0]
+
+cat("Model data:", nrow(model_data), "sources\n")
+cat("Priests:", sum(model_data$Is_Priest), "\n")
+cat("Charismatic:", sum(model_data$Is_Charismatic), "\n")
+cat("Lay:", sum(model_data$Is_Priest == 0 & model_data$Is_Charismatic == 0), "\n")
+```
+
+```{r h5-regression}
+#| label: h5-regression
+
+model_summary <- NULL
+
+if (nrow(model_data) >= 10) {
+  
+  model_h5 <- lm(log(Total_Interactions + 1) ~ log(Posts) + Platforms + 
+                   Pct_Facebook + Pct_Instagram + Is_Priest + Is_Charismatic,
+                 data = model_data)
+  
+  model_summary <- summary(model_h5)
+  
+  coef_df <- data.frame(
+    Predictor = rownames(model_summary$coefficients),
+    Estimate = model_summary$coefficients[, "Estimate"],
+    SE = model_summary$coefficients[, "Std. Error"],
+    t = model_summary$coefficients[, "t value"],
+    p = model_summary$coefficients[, "Pr(>|t|)"]
+  )
+  rownames(coef_df) <- NULL
+  
+  coef_df$Sig <- ifelse(coef_df$p < 0.001, "***", 
+                        ifelse(coef_df$p < 0.01, "**", 
+                               ifelse(coef_df$p < 0.05, "*", "")))
+  
+  coef_df %>%
+    mutate(Estimate = sprintf("%.3f", Estimate),
+           SE = sprintf("%.3f", SE),
+           t = sprintf("%.2f", t),
+           p = ifelse(p < 0.001, "< .001", sprintf("%.3f", p))) %>%
+    kable(col.names = c("Predictor", "β", "SE", "t", "p", ""),
+          caption = paste0("Table 12. Regression results (R² = ", round(model_summary$r.squared, 3), ")")) %>%
+    kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+  
+} else {
+  cat("Insufficient data for regression\n")
+}
+```
+
+```{r h5-model-fit}
+#| label: h5-model-fit
+
+if (!is.null(model_summary)) {
+  tibble(Metric = c("R²", "Adjusted R²", "F", "N"),
+         Value = c(sprintf("%.3f", model_summary$r.squared),
+                   sprintf("%.3f", model_summary$adj.r.squared),
+                   sprintf("%.2f", model_summary$fstatistic[1]),
+                   nrow(model_data)),
+         Threshold = c("> 0.30", "", "", ""),
+         Result = c(ifelse(model_summary$r.squared > 0.30, "H5 supported", "H5 not supported"), "", "", "")) %>%
+    kable(caption = "Table 13. Model fit") %>%
+    kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+}
+```
+
+```{r fig-h5-coef}
+#| label: fig-h5-coef
+#| fig-cap: "Coefficient estimates from regression model."
+#| fig-height: 5
+
+if (!is.null(model_summary)) {
+  
+  # Simple coefficient plot using raw coefficients (not standardized)
+  coef_plot_data <- data.frame(
+    Variable = rownames(model_summary$coefficients)[-1],
+    Estimate = model_summary$coefficients[-1, "Estimate"],
+    SE = model_summary$coefficients[-1, "Std. Error"]
+  )
+  coef_plot_data$CI_low <- coef_plot_data$Estimate - 1.96 * coef_plot_data$SE
+  coef_plot_data$CI_high <- coef_plot_data$Estimate + 1.96 * coef_plot_data$SE
+  
+  ggplot(coef_plot_data, aes(x = reorder(Variable, Estimate), y = Estimate)) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+    geom_point(size = 3, color = "#e07b39") +
+    geom_errorbar(aes(ymin = CI_low, ymax = CI_high), width = 0.2, color = "#e07b39") +
+    coord_flip() +
+    labs(title = "Regression Coefficients",
+         subtitle = paste0("R² = ", round(model_summary$r.squared, 3)),
+         x = NULL, y = "Coefficient Estimate (95% CI)")
+  
+} else {
+  ggplot() + 
+    annotate("text", x = 0.5, y = 0.5, label = "Insufficient data for model", size = 6) + 
+    theme_void()
+}
+```
+
+
+# Discussion
+
+```{r summary-table}
+#| label: summary-table
+
+h5_val <- if (!is.null(model_summary)) sprintf("R² = %.3f", model_summary$r.squared) else "N/A"
+h5_res <- if (!is.null(model_summary)) ifelse(model_summary$r.squared > 0.30, "Supported", "Partial") else "N/A"
+
+tibble(
+  Hypothesis = c("H1: Attention inequality", "H2: Institutional deficit", 
+                 "H3: Platform divergence", "H4: Thematic differentiation", "H5: Success factors"),
+  Finding = c(paste0("Gini=", round(gini_influencers, 3), ", R²=", round(r_squared_inf, 3)),
+              paste0("W=", format(wilcox_result$statistic, big.mark = ","), ", p", 
+                     ifelse(wilcox_result$p.value < 0.001, "<.001", paste0("=", round(wilcox_result$p.value, 3)))),
+              paste0("V=", round(cramers_v, 3)), paste0("JS=", round(js_div, 3)), h5_val),
+  Result = c(ifelse(gini_influencers > 0.70 & r_squared_inf > 0.85, "Supported", "Partial"),
+             ifelse(wilcox_result$p.value < 0.05, "Supported", "Not supported"),
+             ifelse(cramers_v > 0.20, "Supported", "Not supported"),
+             ifelse(js_div > 0.15, "Supported", "Not supported"), h5_res)
+) %>%
+  kable(caption = "Table 14. Hypothesis summary") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+This study provides the first systematic analysis of Catholic influencers in the Croatian digital space, demonstrating that attention economics principles apply to religious communication contexts.
+
+
+# References {.unnumbered}
+
+Abidin, C. (2018). Internet Celebrity. Emerald Publishing.
+
+Davenport, T. H., & Beck, J. C. (2001). The Attention Economy. Harvard Business School Press.
+
+Goldhaber, M. H. (1997). The attention economy and the net. First Monday, 2(4).
+
+Simon, H. A. (1971). Designing organizations for an information rich world. Johns Hopkins Press.
+
+van Dijck, J., Poell, T., & de Waal, M. (2018). The Platform Society. Oxford University Press.
+
+
+```{r session-info}
+#| label: session-info
+
+sessionInfo()
+```

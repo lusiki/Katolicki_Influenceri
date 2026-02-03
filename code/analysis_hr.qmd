@@ -1,0 +1,1088 @@
+---
+title: "Katolički influenceri i institucionalni deficit pažnje"
+subtitle: "Strategije privlačenja pažnje u hrvatskom religijskom digitalnom prostoru"
+author: "DigiKat Projekt"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    code-fold: true
+    code-summary: "Prikaži kod"
+    theme: cosmo
+    fig-width: 10
+    fig-height: 6
+execute:
+  warning: false
+  message: false
+lang: hr
+---
+
+```{r setup}
+#| label: setup
+#| include: false
+
+library(tidyverse)
+library(data.table)
+library(scales)
+library(ggplot2)
+library(knitr)
+library(kableExtra)
+library(ineq)
+library(viridis)
+library(lubridate)
+
+theme_set(theme_minimal(base_size = 12) +
+          theme(
+            plot.title = element_text(face = "bold", size = 14),
+            plot.subtitle = element_text(color = "gray40"),
+            legend.position = "bottom",
+            panel.grid.minor = element_blank()
+          ))
+
+platform_colors <- c(
+  "web" = "#4285F4", "facebook" = "#1877F2", "instagram" = "#E4405F",
+  "youtube" = "#FF0000", "twitter" = "#1DA1F2", "forum" = "#FF6600",
+  "reddit" = "#FF4500", "comment" = "#808080"
+)
+
+actor_colors <- c(
+  "Institutional Official" = "#1a3c5a", "Diocesan" = "#2c5f7c",
+  "Independent Media" = "#4a9c6d", "Individual Priests" = "#e07b39",
+  "Charismatic Communities" = "#c44536", "Religious Orders" = "#6b4c9a",
+  "Youth Organizations" = "#eab308", "Academic" = "#64748b",
+  "Lay Influencers" = "#ec4899", "Other" = "#94a3b8"
+)
+
+group_colors <- c("Influencer" = "#e07b39", "Institutional" = "#1a3c5a")
+```
+
+# Sažetak {.unnumbered}
+
+Ova studija istražuje ekonomiju pažnje katoličkih influencera u Hrvatskoj, uspoređujući njihovu digitalnu učinkovitost s institucionalnim crkvenim akterima. Koristeći DigiKat bazu podataka s preko 600.000 objava iz razdoblja 2021. do 2025., testiramo pet hipoteza proizašlih iz teorije ekonomije pažnje. Rezultati pokazuju da pažnja među influencerima slijedi distribuciju potencijskog zakona s ekstremnom koncentracijom, da influenceri postižu značajno više stope angažmana od institucionalnih komunikatora, da se platformske strategije znatno razlikuju među kategorijama aktera te da obrasci tematske specijalizacije otkrivaju različite niše. Ovi nalazi proširuju akademsku literaturu o ekonomiji pažnje na kontekst religijske komunikacije te pružaju empirijske dokaze o institucionalnom deficitu pažnje u hrvatskim katoličkim digitalnim medijima.
+
+**Ključne riječi:** ekonomija pažnje, religijski influenceri, digitalni mediji, Katolička crkva, Hrvatska, platformska strategija
+
+---
+
+# Uvod
+
+Ova studija primjenjuje okvir ekonomije pažnje za analizu strukture i dinamike katoličkih influencera u Hrvatskoj. Katoličke influencere definiramo kao digitalne aktere koji grade osobne ili zajedničke brendove oko religijskog sadržaja i postižu angažman publike kroz komunikacijske strategije prilagođene platformama, a ne samo kroz institucionalnu moć.
+
+
+# Teorijski okvir
+
+## Oskudica pažnje u digitalnom okruženju
+
+Herbert Simon artikulirao je temeljni uvid ekonomije pažnje kada je primijetio da obilje informacija stvara oskudicu pažnje. U digitalnom svijetu suočeni smo s paradoksom: što je više sadržaja dostupno, to je teže privući i zadržati nečiju pažnju. Michael Goldhaber proširio je ovaj okvir predlažući pažnju kao primarnu valutu digitalnih ekonomija, dok su Thomas Davenport i John Beck formalizirali upravljanje pažnjom kao organizacijski imperativ.
+
+Ova teorija ima direktne implikacije za religijsku komunikaciju. Tradicionalno su vjerske institucije uživale privilegiran pristup pažnji vjernika kroz mise, propovijedi i zajedničke aktivnosti. U digitalnom prostoru ta privilegija nestaje jer Crkva mora natjecati za pažnju s beskonačnim količinama drugog sadržaja. Upravo tu dolazi do izražaja fenomen influencera koji, zahvaljujući osobnom pristupu i prilagodbi platformskim algoritmima, često uspijevaju privući više pažnje nego službeni institucionalni kanali.
+
+## Hipoteze
+
+Na temelju teorijskog okvira postavljamo pet hipoteza koje testiramo empirijski:
+
+**H1 (Nejednakost pažnje među influencerima):** Pažnja među katoličkim influencerima slijedi distribuciju potencijskog zakona s visokom koncentracijom. To znači da očekujemo kako će mala skupina najuspješnijih influencera privlačiti većinu ukupnog angažmana, dok će velika većina imati minimalan doseg. Operacionaliziramo ovo kroz Gini koeficijent veći od 0.70 i R² regresije potencijskog zakona veći od 0.85.
+
+**H2 (Institucionalni deficit pažnje):** Katolički influenceri postižu više stope angažmana od institucionalnih aktera. Ova hipoteza proizlazi iz pretpostavke da osobni, autentični glas bolje rezonira s algoritmima društvenih mreža i korisnicima nego formalna institucionalna komunikacija.
+
+**H3 (Divergencija platformskih strategija):** Influenceri se koncentriraju na društvene mreže dok institucije održavaju jaču web prisutnost. Očekujemo statistički značajnu povezanost između tipa aktera i izbora platforme (Cramerov V veći od 0.20).
+
+**H4 (Tematska diferencijacija niša):** Influenceri i institucije specijaliziraju se za različite teme. Influenceri se fokusiraju na devocijski i inspirativni sadržaj, dok institucije komuniciraju vijesti i administrativne informacije. Testiramo ovo kroz Jensen-Shannon divergenciju veću od 0.15.
+
+**H5 (Model faktora uspjeha):** Među influencerima, uspjeh u privlačenju pažnje predviđen je učestalošću objavljivanja i izborom platforme, a ne kleričkim statusom. Ova hipoteza testira djeluju li dinamike influencerstva neovisno o tradicionalnim markerima religijskog autoriteta.
+
+
+# Podaci i metode
+
+## DigiKat baza podataka
+
+DigiKat baza podataka sveobuhvatna je zbirka hrvatskog katoličkog digitalnog sadržaja razvijana u sklopu trogodišnjeg istraživačkog projekta. Baza agregira javno dostupni digitalni sadržaj s izvora identificiranih kao dio hrvatskog katoličkog medijskog ekosustava, uključujući web portale, Facebook stranice i grupe, Instagram profile, YouTube kanale i Twitter račune.
+
+```{r load-data}
+#| label: load-data
+
+dta <- readRDS("C:/Users/lsikic/Luka C/HKS/Projekti/Digitalni Kat/SHKM/DigiKat/data/merged_comprehensive.rds") %>%
+  filter(SOURCE_TYPE != "tiktok", !is.na(SOURCE_TYPE)) %>%
+  filter(DATE >= as.Date("2021-01-01") & DATE <= as.Date("2025-12-31")) %>%
+  filter(year >= 2021 & year <= 2025)
+
+setDT(dta)
+
+n_posts <- nrow(dta)
+n_sources <- uniqueN(dta$FROM)
+date_min <- min(dta$DATE, na.rm = TRUE)
+date_max <- max(dta$DATE, na.rm = TRUE)
+
+cat("Baza učitana:", format(n_posts, big.mark = ","), "objava od", 
+    format(n_sources, big.mark = ","), "izvora\n")
+```
+
+```{r corpus-overview-table}
+#| label: corpus-overview-table
+
+tibble(
+  Metrika = c("Ukupno objava", "Jedinstvenih izvora", "Vremenski raspon", "Platforme"),
+  Vrijednost = c(format(n_posts, big.mark = ","), format(n_sources, big.mark = ","),
+            paste(date_min, "do", date_max), paste(unique(dta$SOURCE_TYPE), collapse = ", "))
+) %>%
+  kable(caption = "Tablica 1. Pregled korpusa") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+## Klasifikacija aktera
+
+Svaki izvor u bazi klasificiramo u jednu od deset kategorija aktera. Klasifikacija se temelji na hijerarhijskom sustavu prioriteta koji kombinira ručne oznake za poznate izvore, isključivanje sekularnih medija, prepoznavanje uzoraka u imenima i URL adresama te kontekstualne informacije o platformi.
+
+**Kako funkcionira klasifikacija:**
+
+1. **Ručne oznake (najviši prioritet):** Za poznate važne izvore poput "Hrvatska biskupska konferencija" ili "Laudato TV" unaprijed smo definirali kategoriju.
+
+2. **Isključivanje sekularnih medija:** Izvori poput "Večernji list" ili "Index.hr" isključuju se iz katoličkih kategorija iako ponekad pišu o religijskim temama.
+
+3. **Prepoznavanje uzoraka u imenima:** Algoritam traži karakteristične riječi, primjerice ako ime sadrži "biskupija" ili "nadbiskupija", klasificira se kao Biskupijski; ako počinje s "fra" ili "don", klasificira se kao Pojedinačni svećenici.
+
+4. **Kontekst platforme:** Za društvene mreže, ako ime sadrži devocijske pojmove poput "molitva", "Isus" ili "Gospa", a nema oznake institucije, klasificira se kao Laički influenceri.
+
+```{r actor-classification}
+#| label: actor-classification
+
+manual_overrides <- list(
+  "Institutional Official" = c(
+    "hrvatska biskupska konferencija", "hbk", "tiskovni ured hbk", 
+    "hrvatska katolička mreža", "hrvatska katolicka mreza", "hkm",
+    "informativna katolička agencija", "informativna katolicka agencija", "ika",
+    "hrvatski katolički radio", "hrvatski katolicki radio", "hkr",
+    "radio marija", "radiomarija", "caritas", "hrvatski caritas"
+  ),
+  "Independent Media" = c(
+    "laudato tv", "laudatotv", "laudato.tv", "laudato.hr", "laudato",
+    "bitno.net", "bitno", "glas koncila", "glaskoncila", 
+    "nova eva", "nova-eva", "verbum", "kršćanska sadašnjost", "krscanska sadasnjost",
+    "katolički tjednik", "katolicki tjednik", "svjetlo riječi", "svjetlo rijeci",
+    "mir i dobro", "novizivot.net", "novi zivot", "novi život",
+    "totus tuus", "katolik.hr", "živo vrelo", "zivo vrelo"
+  ),
+  "Charismatic Communities" = c(
+    "božja pobjeda", "bozja pobjeda", "bozjapobjeda",
+    "muževni budite", "muzevni budite", "muzevnibudite",
+    "cenacolo", "zajednica cenacolo", "srce isusovo", "srceisuovo", 
+    "molitvena zajednica", "molitvena snaga", "dom molitve", "duhovna obnova", 
+    "neokatekumenat", "fokolari", "fokolarini", "focolare", 
+    "emmanuel", "cursillo", "karizmatska obnova", "međugorje", "medjugorje"
+  ),
+  "Lay Influencers" = c(
+    "katolička obitelj", "katolicka obitelj", "marija majka isusova",
+    "božanske molitve", "bozanske molitve", "moćne molitve", "mocne molitve",
+    "katoličke molitve", "katolicke molitve", "hrana za dušu", "hrana za dusu", 
+    "dijete vjere", "kapljice ljubavi božje", "kapljice ljubavi bozje", 
+    "jutarnja molitva duhu svetom", "blago molitve", "biblija krunice molitve", 
+    "molitve bogu", "duhovne poruke i inspiracija", "duhovni kutak", 
+    "vojnik sreće", "vojnik srece", "pulherissimus", "pod smokvom", 
+    "kršćanstvo", "krscanstvo", "vjera", "molitva dana", "riječ dana", "rijec dana", 
+    "evanđelje dana", "evandelje dana", "svetac dana", "gospa", "krunica", "rozarij", 
+    "sveti josip", "sveti ante", "sveta terezija", "sveti pio", "sveti franjo", 
+    "katolička inspiracija", "duhovne misli", "put vjere", "život u kristu", 
+    "katolička mama", "obitelj i vjera", "za život", "zazivot", 
+    "mladi katolici", "isus te voli", "bog te voli", "dobro jutro s bogom"
+  ),
+  "Diocesan" = c(
+    "zagrebačka nadbiskupija", "zagrebacka nadbiskupija",
+    "splitsko-makarska nadbiskupija", "riječka nadbiskupija", "rijecka nadbiskupija",
+    "đakovačko-osječka nadbiskupija", "djakovacko-osjecka nadbiskupija",
+    "zadarska nadbiskupija", "sisačka biskupija", "sisacka biskupija",
+    "varaždinska biskupija", "varazdinska biskupija", "bjelovarsko-križevačka biskupija", 
+    "gospićko-senjska biskupija", "porečko-pulska biskupija", "krčka biskupija", 
+    "dubrovačka biskupija", "dubrovacka biskupija", "šibenska biskupija", "sibenska biskupija",
+    "hvarska biskupija", "požeška biskupija", "križevačka eparhija", "vojni ordinarijat"
+  ),
+  "Youth Organizations" = c(
+    "susret hrvatske katoličke mladeži", "susret hrvatske katolicke mladezi",
+    "shkm", "frama", "katolička akcija", "katolicka akcija", 
+    "sveučilišna kapelanija", "studentska kapelanija", "pastoral mladih", 
+    "ministranti", "katolički univerzitetski centar", "kuc", "salezijanska mladež"
+  ),
+  "Academic" = c(
+    "hrvatsko katoličko sveučilište", "hrvatsko katolicko sveuciliste", "hks", "unicath", 
+    "katolički bogoslovni fakultet", "katolicki bogoslovni fakultet", "kbf", 
+    "teologija u rijeci", "teologija u splitu", "teologija u đakovu",
+    "filozofski fakultet družbe isusove", "ffrz", "bogoslovija", "sjemenište"
+  ),
+  "Religious Orders" = c(
+    "franjevci", "franjevački", "franjevacki", "mala braća", "kapucini", "kapucinski",
+    "isusovci", "isusovački", "isusovacki", "družba isusova", "druzba isusova",
+    "dominikanci", "dominikanski", "salezijanci", "salezijanski", "don bosco",
+    "karmelićani", "karmelicani", "karmel", "benediktinci", "benediktinski",
+    "pavlini", "pavlinski", "trapisti", "augustinci", "lazaristi", "vincencijanci",
+    "sestre", "redovnice", "časne sestre", "casne sestre", "dominikanke", "franjevke", 
+    "karmelićanke", "milosrdnice", "školske sestre", "uršulinke", "ursulinke",
+    "klarise", "služavke malog isusa", "klanjateljice"
+  )
+)
+
+secular_exclusions <- c(
+  "slobodnadalmacija", "vecernji", "jutarnji", "24sata", "index.hr", "index",
+  "net.hr", "tportal", "dnevnik.hr", "dnevnik", "novilist", "telegram.hr",
+  "hrt.hr", "hrt", "rtl.hr", "rtl", "n1info", "nova tv", "novatv",
+  "direktno.hr", "nacional", "dnevno.hr", "7dnevno", "story.hr", "gloria.hr", 
+  "glas slavonije", "glas istre", "zadarski list", "dubrovački vjesnik",
+  "hkv.hr", "hkv", "narod.hr", "maxportal", "novosti.hr",
+  "forum.hr", "reddit", "anonymous_user", "wikipedia"
+)
+
+diocesan_patterns <- c("biskupij", "nadbiskupij", "eparhij", "ordinarijat")
+order_patterns <- c("franjev", "isusov", "dominikan", "salezijan", "karmel", "benediktin", "kapucin")
+female_order_patterns <- c("sestre", "redovnic", "klarise", "karmelićank", "dominikank", "franjevk", "uršulink", "milosrdnic")
+charismatic_patterns <- c("molitven", "duhov", "obnov", "karizmat", "zajednic")
+priest_prefixes <- c("fra ", "don ", "vlč.", "vlc.", "msgr.", "mons.", "o. ", "pater ")
+lay_devotional <- c("vjera", "molitva", "molitve", "isus", "krist", "gospa", "marija",
+                    "sveti", "svetac", "evanđelj", "evandelj", "duhovn", "biblij", "krunic", "rozarij")
+lay_exclude <- c(".hr", ".net", ".com", "portal", "vijesti", "news", "radio", "tv",
+                 "agencija", "biskupij", "nadbiskupij", "fakultet", "sveučilište")
+
+classify_actor_v5 <- function(from_val, url_val = NA, platform_val = NA) {
+  from_lower <- tolower(trimws(as.character(from_val)))
+  url_lower <- tolower(ifelse(is.na(url_val), "", as.character(url_val)))
+  platform_lower <- tolower(ifelse(is.na(platform_val), "", as.character(platform_val)))
+  combined <- paste(from_lower, url_lower)
+  
+  match_any <- function(patterns, text) {
+    any(sapply(patterns, function(p) grepl(p, text, fixed = TRUE)))
+  }
+  
+  for (actor_type in names(manual_overrides)) {
+    if (match_any(manual_overrides[[actor_type]], from_lower)) return(actor_type)
+  }
+  if (match_any(secular_exclusions, combined)) return("Other")
+  
+  is_parish <- grepl("^župa|^zupa|župi|zupi|župna|zupna", from_lower, ignore.case = TRUE)
+  if (match_any(diocesan_patterns, from_lower) || is_parish) return("Diocesan")
+  if (match_any(order_patterns, from_lower) || match_any(female_order_patterns, from_lower)) return("Religious Orders")
+  if (match_any(charismatic_patterns, from_lower)) return("Charismatic Communities")
+  if (match_any(priest_prefixes, from_lower)) return("Individual Priests")
+  
+  if (platform_lower %in% c("facebook", "instagram", "youtube", "twitter")) {
+    if (match_any(lay_devotional, from_lower) && !match_any(lay_exclude, from_lower)) {
+      return("Lay Influencers")
+    }
+  }
+  return("Other")
+}
+
+dta[, ACTOR_TYPE := mapply(classify_actor_v5, FROM, URL, SOURCE_TYPE)]
+```
+
+### Pregled klasifikacije po tipovima aktera
+
+Tablica ispod prikazuje distribuciju objava po tipovima aktera. Kliknite na svaku kategoriju za pregled 10 najaktivnijih profila u toj kategoriji, što omogućuje provjeru ispravnosti klasifikacije.
+
+```{r actor-classification-summary}
+#| label: actor-classification-summary
+
+actor_counts <- dta[, .N, by = ACTOR_TYPE][order(-N)]
+
+actor_counts %>%
+  mutate(
+    N = format(N, big.mark = ","),
+    Udio = sprintf("%.1f%%", as.numeric(gsub(",", "", N)) / n_posts * 100)
+  ) %>%
+  kable(col.names = c("Tip aktera", "Broj objava", "Udio"),
+        caption = "Distribucija objava po tipovima aktera") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Institutional Official (Službene institucije)
+
+```{r top10-institutional}
+#| echo: false
+dta[ACTOR_TYPE == "Institutional Official", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Independent Media (Nezavisni mediji)
+
+```{r top10-independent}
+#| echo: false
+dta[ACTOR_TYPE == "Independent Media", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Charismatic Communities (Karizmatske zajednice)
+
+```{r top10-charismatic}
+#| echo: false
+dta[ACTOR_TYPE == "Charismatic Communities", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Lay Influencers (Laički influenceri)
+
+```{r top10-lay}
+#| echo: false
+dta[ACTOR_TYPE == "Lay Influencers", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Diocesan (Biskupijski)
+
+```{r top10-diocesan}
+#| echo: false
+dta[ACTOR_TYPE == "Diocesan", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Youth Organizations (Organizacije mladih)
+
+```{r top10-youth}
+#| echo: false
+dta[ACTOR_TYPE == "Youth Organizations", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Academic (Akademske institucije)
+
+```{r top10-academic}
+#| echo: false
+dta[ACTOR_TYPE == "Academic", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Religious Orders (Redovničke zajednice)
+
+```{r top10-orders}
+#| echo: false
+dta[ACTOR_TYPE == "Religious Orders", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Individual Priests (Pojedinačni svećenici)
+
+```{r top10-priests}
+#| echo: false
+dta[ACTOR_TYPE == "Individual Priests", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Top 10 profila: Other (Ostalo)
+
+```{r top10-other}
+#| echo: false
+dta[ACTOR_TYPE == "Other", .(Objave = .N, Interakcije = sum(INTERACTIONS, na.rm = TRUE)), by = FROM][order(-Objave)][1:10] %>%
+  kable(col.names = c("Izvor", "Objave", "Ukupne interakcije")) %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+:::
+
+## Grupiranje aktera
+
+Za potrebe komparativne analize grupiramo deset kategorija aktera u dvije primarne skupine:
+
+**Influencer grupa** uključuje Laičke influencere, Pojedinačne svećenike i Karizmatske zajednice. Ovi akteri dijele karakteristike osobnog ili zajedničkog brendiranja, komunikacijskih strategija prilagođenih platformama i izgradnje publike kroz angažman, a ne samo kroz institucionalnu moć.
+
+**Institucionalna grupa** uključuje Službene institucije, Biskupijske aktere i Akademske institucije. Ovi akteri predstavljaju formalne crkvene komunikacijske kanale koji djeluju pod institucionalnim smjernicama i hijerarhijskim strukturama.
+
+Ostale kategorije (Nezavisni mediji, Redovničke zajednice, Organizacije mladih, Ostalo) isključene su iz primarne komparativne analize jer imaju hibridne karakteristike koje otežavaju jasnu kategorizaciju.
+
+```{r actor-grouping}
+#| label: actor-grouping
+
+dta[, Actor_Group := fifelse(
+  ACTOR_TYPE %in% c("Lay Influencers", "Individual Priests", "Charismatic Communities"),
+  "Influencer",
+  fifelse(ACTOR_TYPE %in% c("Institutional Official", "Diocesan", "Academic"),
+          "Institutional", NA_character_)
+)]
+
+group_summary <- dta[!is.na(Actor_Group), .(
+  Izvori = uniqueN(FROM), Objave = .N,
+  Ukupne_interakcije = sum(INTERACTIONS, na.rm = TRUE),
+  Prosjecne_interakcije = mean(INTERACTIONS, na.rm = TRUE)
+), by = Actor_Group]
+
+group_summary %>%
+  mutate(Izvori = format(Izvori, big.mark = ","), Objave = format(Objave, big.mark = ","),
+         Ukupne_interakcije = format(Ukupne_interakcije, big.mark = ","),
+         Prosjecne_interakcije = sprintf("%.1f", Prosjecne_interakcije)) %>%
+  kable(col.names = c("Grupa aktera", "Izvori", "Objave", "Ukupne interakcije", "Prosj. int."),
+        caption = "Tablica 2. Sažetak grupiranja aktera") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r actor-type-detail}
+#| label: actor-type-detail
+
+actor_summary <- dta[, .(
+  Izvori = uniqueN(FROM), Objave = .N,
+  Ukupne_interakcije = sum(INTERACTIONS, na.rm = TRUE),
+  Prosjecne_interakcije = mean(INTERACTIONS, na.rm = TRUE)
+), by = ACTOR_TYPE][order(-Ukupne_interakcije)]
+
+total_posts <- sum(actor_summary$Objave)
+total_int <- sum(actor_summary$Ukupne_interakcije)
+actor_summary[, `:=`(Udio_objava = Objave / total_posts * 100, Udio_angazmana = Ukupne_interakcije / total_int * 100)]
+
+actor_summary %>%
+  mutate(Izvori = format(Izvori, big.mark = ","), Objave = format(Objave, big.mark = ","),
+         Ukupne_interakcije = format(Ukupne_interakcije, big.mark = ","),
+         Prosjecne_interakcije = sprintf("%.1f", Prosjecne_interakcije),
+         Udio_objava = sprintf("%.1f%%", Udio_objava),
+         Udio_angazmana = sprintf("%.1f%%", Udio_angazmana)) %>%
+  kable(col.names = c("Tip aktera", "Izvori", "Objave", "Interakcije", "Prosj. int.", "Udio objava", "Udio ang."),
+        caption = "Tablica 3. Detaljna distribucija po tipovima aktera") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+
+# Rezultati
+
+## Analiza 1: Nejednakost pažnje među influencerima (H1)
+
+Hipoteza 1 testira postoji li ekstremna koncentracija pažnje među katoličkim influencerima. U digitalnim ekosistemima često vrijedi pravilo "pobjednik uzima sve" gdje mali broj aktera privlači nesrazmjerno velik dio ukupne pažnje. Ova pojava naziva se distribucijom potencijskog zakona (power law) i karakteristična je za društvene mreže, citiranost znanstvenih radova, popularnost pjesama i mnoge druge fenomene.
+
+**Gini koeficijent** mjeri nejednakost distribucije na skali od 0 do 1. Vrijednost 0 znači potpunu jednakost (svi imaju isto), a 1 znači potpunu nejednakost (jedan ima sve). Za usporedbu, Gini koeficijent dohotka u Hrvatskoj iznosi oko 0.29, a u SAD-u oko 0.39. Vrijednosti iznad 0.70 smatraju se ekstremnom nejednakošću.
+
+**Lorenzova krivulja** vizualno prikazuje tu nejednakost. Na x-osi su izvori rangirani od najmanjeg do najvećeg, a na y-osi kumulativni udio angažmana. Dijagonala predstavlja savršenu jednakost. Što je krivulja udaljenija od dijagonale (veće osjenčano područje), veća je nejednakost.
+
+**R² potencijskog zakona** mjeri koliko dobro podaci slijede teorijsku distribuciju potencijskog zakona. Vrijednost iznad 0.85 smatra se dobrim poklapanjem s modelom.
+
+```{r h1-data-prep}
+#| label: h1-data-prep
+
+influencers <- dta[ACTOR_TYPE %in% c("Lay Influencers", "Individual Priests", "Charismatic Communities")]
+
+influencer_sources <- influencers[, .(
+  Objave = .N, Ukupne_interakcije = sum(INTERACTIONS, na.rm = TRUE),
+  Tip_aktera = first(ACTOR_TYPE),
+  Primarna_platforma = names(sort(table(SOURCE_TYPE), decreasing = TRUE))[1]
+), by = FROM][order(-Ukupne_interakcije)]
+
+influencer_sources[, Rang := .I]
+total_influencer_int <- sum(influencer_sources$Ukupne_interakcije)
+influencer_sources[, Kumulativne_interakcije := cumsum(Ukupne_interakcije) / total_influencer_int * 100]
+influencer_sources[, Kumulativni_izvori := .I / .N * 100]
+
+cat("Influenceri:", format(nrow(influencers), big.mark = ","), "objava od", uniqueN(influencers$FROM), "izvora\n")
+```
+
+```{r h1-concentration-metrics}
+#| label: h1-concentration-metrics
+
+gini_influencers <- Gini(influencer_sources$Ukupne_interakcije)
+n_inf_sources <- nrow(influencer_sources)
+cr10_inf <- sum(influencer_sources[1:min(10, n_inf_sources), Ukupne_interakcije]) / total_influencer_int * 100
+top10pct_n <- ceiling(n_inf_sources * 0.10)
+cr_top10pct_inf <- sum(influencer_sources[1:top10pct_n, Ukupne_interakcije]) / total_influencer_int * 100
+
+influencer_positive <- influencer_sources[Ukupne_interakcije > 0]
+log_model_inf <- lm(log(Ukupne_interakcije) ~ log(Rang), data = influencer_positive)
+slope_inf <- coef(log_model_inf)[2]
+r_squared_inf <- summary(log_model_inf)$r.squared
+
+tibble(
+  Metrika = c("Gini koeficijent", "CR10 (udio top 10 izvora)", "Udio top 10% izvora", "R² potencijskog zakona"),
+  Vrijednost = c(sprintf("%.3f", gini_influencers), sprintf("%.1f%%", cr10_inf),
+            sprintf("%.1f%%", cr_top10pct_inf), sprintf("%.3f", r_squared_inf)),
+  Prag = c("> 0.70", "> 40%", "", "> 0.85"),
+  Rezultat = c(ifelse(gini_influencers > 0.70, "Podržano", "Nije podržano"),
+             ifelse(cr10_inf > 40, "Podržano", ""), "",
+             ifelse(r_squared_inf > 0.85, "Podržano", "Nije podržano"))
+) %>%
+  kable(caption = "Tablica 4. Metrike koncentracije pažnje među influencerima") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+### Lorenzova krivulja
+
+Graf ispod prikazuje Lorenzovu krivulju za katoličke influencere. Što je osjenčano područje veće, to je nejednakost izraženija. Vidimo da mali postotak izvora privlači većinu ukupnog angažmana.
+
+```{r fig-h1-lorenz}
+#| label: fig-h1-lorenz
+#| fig-cap: "Lorenzova krivulja nejednakosti angažmana među katoličkim influencerima. Osjenčano područje između krivulje i dijagonale predstavlja mjeru koncentracije pažnje."
+#| fig-height: 6
+
+ggplot(influencer_sources, aes(x = Kumulativni_izvori, y = Kumulativne_interakcije)) +
+  geom_line(color = "#e07b39", linewidth = 1.2) +
+  geom_abline(slope = 1, linetype = "dashed", color = "gray50") +
+  geom_ribbon(aes(ymin = Kumulativni_izvori, ymax = Kumulativne_interakcije), fill = "#e07b39", alpha = 0.3) +
+  annotate("text", x = 70, y = 30, label = paste0("Gini = ", round(gini_influencers, 3)), size = 5, fontface = "bold") +
+  scale_x_continuous(labels = function(x) paste0(x, "%")) +
+  scale_y_continuous(labels = function(x) paste0(x, "%")) +
+  labs(title = "Lorenzova krivulja nejednakosti pažnje", 
+       subtitle = "Dijagonala = savršena jednakost; što je krivulja niže, veća je nejednakost",
+       x = "Kumulativni % izvora (od najmanjeg do najvećeg)", 
+       y = "Kumulativni % ukupnog angažmana")
+```
+
+### Distribucija potencijskog zakona
+
+Graf ispod prikazuje odnos ranga i angažmana na logaritamskoj skali. Ako podaci slijede potencijski zakon, točke će formirati približno ravnu liniju. Visoki R² potvrđuje da distribucija slijedi ovaj obrazac karakterističan za digitalne tržišne pažnje.
+
+```{r fig-h1-powerlaw}
+#| label: fig-h1-powerlaw
+#| fig-cap: "Distribucija ranga i angažmana na log-log skali. Linearan odnos potvrđuje potencijski zakon."
+#| fig-height: 5
+
+ggplot(influencer_positive, aes(x = Rang, y = Ukupne_interakcije)) +
+  geom_point(alpha = 0.4, color = "#e07b39") +
+  geom_smooth(method = "lm", color = "#1a3c5a", se = FALSE) +
+  scale_x_log10(labels = comma) + scale_y_log10(labels = comma) +
+  annotate("text", x = 3, y = min(influencer_positive$Ukupne_interakcije) * 30,
+           label = paste0("R² = ", round(r_squared_inf, 3)), hjust = 0, fontface = "bold") +
+  labs(title = "Test potencijskog zakona", 
+       subtitle = "Linearnost na log-log skali potvrđuje distribuciju potencijskog zakona",
+       x = "Rang (logaritamska skala)", y = "Interakcije (logaritamska skala)")
+```
+
+### Najuspješniji influenceri
+
+Tablica ispod prikazuje 15 najuspješnijih katoličkih influencera po ukupnom angažmanu. Stupac "Udio" pokazuje koliki postotak ukupnog angažmana influencerske kategorije pripada svakom izvoru.
+
+```{r h1-top-influencers}
+#| label: h1-top-influencers
+
+influencer_sources[1:15] %>%
+  mutate(Udio = sprintf("%.2f%%", Ukupne_interakcije / total_influencer_int * 100),
+         Objave = format(Objave, big.mark = ","),
+         Ukupne_interakcije = format(Ukupne_interakcije, big.mark = ",")) %>%
+  select(Rang, FROM, Tip_aktera, Primarna_platforma, Objave, Ukupne_interakcije, Udio) %>%
+  kable(col.names = c("Rang", "Izvor", "Tip", "Platforma", "Objave", "Interakcije", "Udio"),
+        caption = "Tablica 5. Top 15 katoličkih influencera po ukupnom angažmanu") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+### Interpretacija rezultata H1
+
+Gini koeficijent od `r sprintf("%.3f", gini_influencers)` `r ifelse(gini_influencers > 0.70, "premašuje", "ne premašuje")` prag od 0.70, što ukazuje na `r ifelse(gini_influencers > 0.70, "ekstremnu", "umjerenu")` nejednakost u distribuciji pažnje među influencerima. R² od `r sprintf("%.3f", r_squared_inf)` `r ifelse(r_squared_inf > 0.85, "premašuje", "ne premašuje")` prag od 0.85, potvrđujući da podaci `r ifelse(r_squared_inf > 0.85, "dobro slijede", "ne slijede dobro")` distribuciju potencijskog zakona. Top 10 influencera privlači `r sprintf("%.1f%%", cr10_inf)` ukupnog angažmana. Ovi rezultati `r ifelse(gini_influencers > 0.70 & r_squared_inf > 0.85, "podržavaju", "djelomično podržavaju")` Hipotezu 1.
+
+
+## Analiza 2: Institucionalni deficit pažnje (H2)
+
+Hipoteza 2 testira postižu li katolički influenceri više stope angažmana od institucionalnih aktera. "Stopa angažmana" ovdje znači prosječan broj interakcija (lajkova, komentara, dijeljenja) po objavi. Ova mjera pokazuje koliko je sadržaj "zarazan", odnosno koliko uspješno privlači reakcije publike, neovisno o tome koliko često netko objavljuje.
+
+Očekujemo da influenceri postižu više stope jer njihov komunikacijski stil (osoban, emocionalan, prilagođen algoritmima) bolje odgovara dinamici društvenih mreža nego formalna institucionalna komunikacija.
+
+Za testiranje koristimo **Wilcoxonov test** jer podaci o angažmanu nisu normalno distribuirani (imaju mnogo niskih vrijednosti i nekoliko ekstremno visokih). Ovaj test uspoređuje medijane dviju grupa i daje p-vrijednost koja nam govori je li razlika statistički značajna.
+
+```{r h2-engagement-rates}
+#| label: h2-engagement-rates
+
+source_engagement <- dta[!is.na(Actor_Group), .(
+  Objave = .N, Ukupne_interakcije = sum(INTERACTIONS, na.rm = TRUE),
+  Stopa_angazmana = mean(INTERACTIONS, na.rm = TRUE),
+  Actor_Group = first(Actor_Group), ACTOR_TYPE = first(ACTOR_TYPE)
+), by = FROM]
+
+cat("Izvori u analizi:\n")
+cat("Influenceri:", sum(source_engagement$Actor_Group == "Influencer"), "\n")
+cat("Institucije:", sum(source_engagement$Actor_Group == "Institutional"), "\n")
+```
+
+```{r h2-engagement-summary}
+#| label: h2-engagement-summary
+
+source_engagement[, .(N = .N, Prosjek = mean(Stopa_angazmana, na.rm = TRUE),
+                      Medijan = median(Stopa_angazmana, na.rm = TRUE),
+                      SD = sd(Stopa_angazmana, na.rm = TRUE)), by = ACTOR_TYPE][order(-Medijan)] %>%
+  mutate(Prosjek = sprintf("%.1f", Prosjek), Medijan = sprintf("%.1f", Medijan), SD = sprintf("%.1f", SD)) %>%
+  kable(col.names = c("Tip aktera", "N", "Prosjek", "Medijan", "St. dev."),
+        caption = "Tablica 6. Prosječna stopa angažmana po tipu aktera (interakcije po objavi)") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r h2-statistical-tests}
+#| label: h2-statistical-tests
+
+wilcox_result <- wilcox.test(Stopa_angazmana ~ Actor_Group, data = source_engagement)
+n1 <- sum(source_engagement$Actor_Group == "Influencer")
+n2 <- sum(source_engagement$Actor_Group == "Institutional")
+r_biserial <- 1 - (2 * wilcox_result$statistic) / (n1 * n2)
+
+tibble(Test = "Wilcoxonov test", Statistika = paste("W =", format(wilcox_result$statistic, big.mark = ",")),
+       p = format.pval(wilcox_result$p.value, digits = 3), Efekt = paste0("r = ", round(r_biserial, 3)),
+       Rezultat = ifelse(wilcox_result$p.value < 0.05, "H2 podržana", "H2 nije podržana")) %>%
+  kable(caption = "Tablica 7. Statistički test institucionalnog deficita pažnje") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+### Usporedba distribucija angažmana
+
+Graf ispod prikazuje distribucije stopa angažmana za influencere (narančasto) i institucije (plavo). "Violinski" oblik pokazuje gdje se koncentrira većina vrijednosti, a bijeli pravokutnik unutar prikazuje medijan i interkvartilni raspon. Crveni dijamant označava aritmetičku sredinu.
+
+```{r fig-h2-violin}
+#| label: fig-h2-violin
+#| fig-cap: "Distribucije stopa angažmana po grupama aktera. Violinski grafovi prikazuju punu distribuciju, bijeli pravokutnici medijan i IQR, crveni dijamanti prosjeke."
+#| fig-height: 6
+
+eng_plot_data <- source_engagement[Stopa_angazmana < quantile(Stopa_angazmana, 0.95, na.rm = TRUE)]
+
+ggplot(eng_plot_data, aes(x = Actor_Group, y = Stopa_angazmana, fill = Actor_Group)) +
+  geom_violin(alpha = 0.7) + geom_boxplot(width = 0.2, fill = "white", outlier.shape = NA) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 4, color = "red") +
+  scale_fill_manual(values = group_colors, labels = c("Influenceri", "Institucije")) +
+  scale_x_discrete(labels = c("Influenceri", "Institucije")) +
+  labs(title = "Usporedba stopa angažmana", 
+       subtitle = paste0("Wilcoxonov test: p ", ifelse(wilcox_result$p.value < 0.001, "< 0.001", 
+                         paste0("= ", round(wilcox_result$p.value, 3)))),
+       x = NULL, y = "Prosječne interakcije po objavi") +
+  theme(legend.position = "none")
+```
+
+### Angažman po tipovima aktera
+
+Graf ispod prikazuje medijane stopa angažmana za sve tipove aktera, s naznakom pripadnosti grupama (narančasto = influenceri, plavo = institucije, sivo = ostali). Vodoravne crte označavaju interkvartilni raspon (srednjih 50% vrijednosti).
+
+```{r fig-h2-actortype}
+#| label: fig-h2-actortype
+#| fig-cap: "Medijani stopa angažmana po tipovima aktera. Narančasto = influenceri, plavo = institucije, sivo = nekategorizirani."
+#| fig-height: 6
+
+source_engagement[, .(Medijan = median(Stopa_angazmana, na.rm = TRUE),
+                      Q1 = quantile(Stopa_angazmana, 0.25, na.rm = TRUE),
+                      Q3 = quantile(Stopa_angazmana, 0.75, na.rm = TRUE),
+                      Actor_Group = first(Actor_Group)), by = ACTOR_TYPE][order(-Medijan)] %>%
+  ggplot(aes(x = reorder(ACTOR_TYPE, Medijan), y = Medijan, fill = Actor_Group)) +
+  geom_col(width = 0.7) + geom_errorbar(aes(ymin = Q1, ymax = Q3), width = 0.2) +
+  coord_flip() + scale_fill_manual(values = group_colors, na.value = "gray70",
+                                   labels = c("Influenceri", "Institucije", "Ostali")) +
+  labs(title = "Medijan angažmana po tipu aktera", 
+       subtitle = "Crte označavaju interkvartilni raspon (25. do 75. percentil)",
+       x = NULL, y = "Medijan interakcija po objavi", fill = "Grupa")
+```
+
+### Interpretacija rezultata H2
+
+Wilcoxonov test pokazuje `r ifelse(wilcox_result$p.value < 0.05, "statistički značajnu", "statistički neznačajnu")` razliku u stopama angažmana između influencera i institucija (W = `r format(wilcox_result$statistic, big.mark = ",")`, p `r ifelse(wilcox_result$p.value < 0.001, "< 0.001", paste0("= ", round(wilcox_result$p.value, 3)))`). Veličina efekta (r = `r round(r_biserial, 3)`) ukazuje na `r ifelse(abs(r_biserial) > 0.5, "veliku", ifelse(abs(r_biserial) > 0.3, "srednju", "malu"))` razliku. Ovi rezultati `r ifelse(wilcox_result$p.value < 0.05, "podržavaju", "ne podržavaju")` Hipotezu 2 o institucionalnom deficitu pažnje.
+
+
+## Analiza 3: Divergencija platformskih strategija (H3)
+
+Hipoteza 3 testira razlikuju li se influenceri i institucije u izboru platformi za komunikaciju. Očekujemo da influenceri dominiraju na društvenim mrežama (Facebook, Instagram, YouTube) koje nagrađuju osobni pristup i emocionalni sadržaj, dok institucije održavaju jaču prisutnost na webu gdje mogu kontrolirati format i poruku.
+
+Za testiranje koristimo **hi-kvadrat test** koji ispituje postoji li statistički značajna povezanost između dvije kategorijske varijable (grupa aktera i platforma). **Cramerov V** mjeri snagu te povezanosti na skali od 0 do 1, pri čemu vrijednosti iznad 0.20 smatramo umjerenom povezanošću.
+
+```{r h3-platform-distribution}
+#| label: h3-platform-distribution
+
+platform_dist <- dta[!is.na(Actor_Group), .(Objave = .N), by = .(Actor_Group, SOURCE_TYPE)]
+platform_dist[, Udio := Objave / sum(Objave) * 100, by = Actor_Group]
+
+dcast(platform_dist, SOURCE_TYPE ~ Actor_Group, value.var = "Udio", fill = 0) %>%
+  mutate(Razlika = Influencer - Institutional,
+         Influencer = sprintf("%.1f%%", Influencer),
+         Institutional = sprintf("%.1f%%", Institutional),
+         Razlika = sprintf("%+.1f pp", as.numeric(gsub("%", "", Razlika)))) %>%
+  kable(col.names = c("Platforma", "Influenceri", "Institucije", "Razlika"),
+        caption = "Tablica 8. Distribucija objava po platformama i grupama aktera") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r h3-chi-square}
+#| label: h3-chi-square
+
+platform_table <- table(dta[!is.na(Actor_Group)]$SOURCE_TYPE, dta[!is.na(Actor_Group)]$Actor_Group)
+chisq_result <- chisq.test(platform_table)
+cramers_v <- sqrt(chisq_result$statistic / (sum(platform_table) * (min(dim(platform_table)) - 1)))
+
+tibble(Test = "Hi-kvadrat test", Statistika = paste("χ² =", round(chisq_result$statistic, 0)),
+       df = chisq_result$parameter, p = format.pval(chisq_result$p.value, digits = 3),
+       `Cramerov V` = sprintf("%.3f", cramers_v),
+       Rezultat = ifelse(cramers_v > 0.20, "H3 podržana", "H3 nije podržana")) %>%
+  kable(caption = "Tablica 9. Test povezanosti platforme i grupe aktera") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+### Vizualizacija platformskih strategija
+
+Graf ispod uspoređuje distribuciju objava po platformama za influencere i institucije. Vidljive razlike ukazuju na različite komunikacijske strategije.
+
+```{r fig-h3-platform}
+#| label: fig-h3-platform
+#| fig-cap: "Distribucija objava po platformama za influencere (narančasto) i institucije (plavo)."
+#| fig-height: 6
+
+ggplot(platform_dist, aes(x = reorder(SOURCE_TYPE, -Udio), y = Udio, fill = Actor_Group)) +
+  geom_col(position = "dodge", width = 0.7) + 
+  scale_fill_manual(values = group_colors, labels = c("Influenceri", "Institucije")) +
+  labs(title = "Distribucija objava po platformama", 
+       subtitle = paste0("Cramerov V = ", round(cramers_v, 3), " (", 
+                         ifelse(cramers_v > 0.20, "umjerena", "slaba"), " povezanost)"),
+       x = NULL, y = "Udio objava (%)", fill = "Grupa") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+### Učinkovitost angažmana po platformama
+
+Graf ispod prikazuje prosječan broj interakcija po objavi za svaku kombinaciju grupe i platforme. Tamnije boje označavaju veću učinkovitost. Ovo pomaže identificirati koje platforme najbolje "nagrađuju" svaku grupu aktera.
+
+```{r fig-h3-efficiency}
+#| label: fig-h3-efficiency
+#| fig-cap: "Prosječne interakcije po objavi za svaku kombinaciju grupe i platforme. Tamnije boje = veći angažman."
+#| fig-height: 5
+
+dta[!is.na(Actor_Group), .(Ucinkovitost = mean(INTERACTIONS, na.rm = TRUE)), by = .(Actor_Group, SOURCE_TYPE)] %>%
+  ggplot(aes(x = SOURCE_TYPE, y = Actor_Group, fill = Ucinkovitost)) +
+  geom_tile(color = "white") + geom_text(aes(label = sprintf("%.0f", Ucinkovitost)), size = 3) +
+  scale_fill_viridis(option = "plasma", direction = -1) +
+  scale_y_discrete(labels = c("Influenceri", "Institucije")) +
+  labs(title = "Učinkovitost angažmana po platformama", 
+       subtitle = "Prosječne interakcije po objavi",
+       x = NULL, y = NULL, fill = "Prosj.\ninterakcije") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+### Interpretacija rezultata H3
+
+Hi-kvadrat test pokazuje `r ifelse(chisq_result$p.value < 0.05, "statistički značajnu", "statistički neznačajnu")` povezanost između platforme i grupe aktera (χ² = `r round(chisq_result$statistic, 0)`, df = `r chisq_result$parameter`, p `r ifelse(chisq_result$p.value < 0.001, "< 0.001", paste0("= ", round(chisq_result$p.value, 3)))`). Cramerov V od `r sprintf("%.3f", cramers_v)` `r ifelse(cramers_v > 0.20, "premašuje", "ne premašuje")` prag od 0.20, što ukazuje na `r ifelse(cramers_v > 0.20, "umjerenu", "slabu")` snagu povezanosti. Ovi rezultati `r ifelse(cramers_v > 0.20, "podržavaju", "ne podržavaju")` Hipotezu 3.
+
+
+## Analiza 4: Tematska diferencijacija (H4)
+
+Hipoteza 4 testira specijaliziraju li se influenceri i institucije za različite teme. Očekujemo da influenceri dominiraju u devocijskom i inspirativnom sadržaju (molitve, svetci, duhovne poruke), dok institucije više komuniciraju vijesti, događanja i administrativne informacije.
+
+**Kako određujemo teme?** Za svaku objavu provjeravamo sadrži li tekst ključne riječi karakteristične za pojedinu temu. Na primjer, ako tekst sadrži riječi poput "molitva", "Isus", "Gospa" ili "sveti", kategoriziramo ga kao "Devocijski" sadržaj. Objava se svrstava u temu s najviše pogodaka ključnih riječi.
+
+**Jensen-Shannon divergencija** mjeri koliko se dvije distribucije (u ovom slučaju tematski profili influencera i institucija) razlikuju. Vrijednost 0 znači identične distribucije, a vrijednosti iznad 0.15 smatramo značajnom razlikom.
+
+```{r h4-thematic-prep}
+#| label: h4-thematic-prep
+
+thematic_keywords <- list(
+  "Devocijski" = c("molitv", "isus", "gospa", "marij", "sveti", "blagoslov", "krunic"),
+  "Liturgijski" = c("misa", "sakrament", "euharist", "ispovijed", "krštenje", "liturgij"),
+  "Institucionalni" = c("biskupij", "nadbiskup", "papa", "vatikan", "sinod", "dokument"),
+  "Socijalni" = c("obitelj", "mladi", "odgoj", "škola", "karita", "siromašn", "pravda"),
+  "Politički" = c("izbor", "vlada", "zakon", "pobačaj", "lgbt", "gender"),
+  "Zajednički" = c("župan", "zajednic", "susret", "hodočašć", "proslav", "blagdan")
+)
+
+detect_themes <- function(text) {
+  if (is.na(text) || nchar(text) < 10) return(NA_character_)
+  text_lower <- tolower(text)
+  matches <- sapply(names(thematic_keywords), function(theme) {
+    any(sapply(thematic_keywords[[theme]], function(kw) grepl(kw, text_lower)))
+  })
+  if (sum(matches) == 0) return("Ostalo")
+  return(names(which.max(matches)))
+}
+
+set.seed(42)
+theme_sample <- dta[sample(.N, min(50000, .N))]
+theme_sample[, Tema := sapply(FULL_TEXT, detect_themes)]
+theme_dist <- theme_sample[!is.na(Actor_Group) & !is.na(Tema), .(N = .N), by = .(Actor_Group, Tema)]
+theme_dist[, Udio := N / sum(N), by = Actor_Group]
+```
+
+```{r h4-theme-table}
+#| label: h4-theme-table
+
+theme_wide <- dcast(theme_dist, Tema ~ Actor_Group, value.var = "Udio", fill = 0)
+theme_wide[, Razlika := Influencer - Institutional]
+
+theme_wide %>%
+  mutate(Influencer = sprintf("%.1f%%", Influencer * 100),
+         Institutional = sprintf("%.1f%%", Institutional * 100),
+         Razlika = sprintf("%+.1f pp", Razlika * 100)) %>%
+  kable(col.names = c("Tema", "Influenceri", "Institucije", "Razlika"),
+        caption = "Tablica 10. Distribucija tema po grupama aktera") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+```{r h4-js-divergence}
+#| label: h4-js-divergence
+
+js_divergence <- function(p, q) {
+  p <- p + 1e-10; q <- q + 1e-10; p <- p / sum(p); q <- q / sum(q)
+  m <- 0.5 * (p + q); 0.5 * sum(p * log2(p/m)) + 0.5 * sum(q * log2(q/m))
+}
+
+all_themes <- unique(theme_dist$Tema)
+inf_vec <- sapply(all_themes, function(t) { v <- theme_dist[Actor_Group == "Influencer" & Tema == t, Udio]; if (length(v) == 0) 0 else v })
+inst_vec <- sapply(all_themes, function(t) { v <- theme_dist[Actor_Group == "Institutional" & Tema == t, Udio]; if (length(v) == 0) 0 else v })
+js_div <- js_divergence(inf_vec, inst_vec)
+
+tibble(Metrika = "Jensen-Shannon divergencija", Vrijednost = sprintf("%.3f", js_div),
+       Prag = "> 0.15", Rezultat = ifelse(js_div > 0.15, "H4 podržana", "H4 nije podržana")) %>%
+  kable(caption = "Tablica 11. Mjera tematske divergencije između grupa aktera") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+### Interpretacija Jensen-Shannon divergencije
+
+Jensen-Shannon divergencija od `r sprintf("%.3f", js_div)` mjeri "udaljenost" između tematskih profila influencera i institucija. Vrijednost 0 bi značila da obje grupe komuniciraju iste teme u istim omjerima. Vrijednosti iznad 0.15 smatramo značajnom razlikom u tematskoj specijalizaciji. U našem slučaju, rezultat `r ifelse(js_div > 0.15, "premašuje", "ne premašuje")` taj prag.
+
+### Vizualizacija tematske specijalizacije
+
+Graf ispod prikazuje razlike u tematskom fokusu između grupa. Pozitivne vrijednosti (narančasto) pokazuju teme gdje dominiraju influenceri, a negativne (plavo) gdje dominiraju institucije.
+
+```{r fig-h4-theme}
+#| label: fig-h4-theme
+#| fig-cap: "Razlike u tematskoj specijalizaciji. Narančasto = influenceri dominiraju, plavo = institucije dominiraju."
+#| fig-height: 5
+
+theme_plot <- merge(theme_dist[Actor_Group == "Influencer", .(Tema, Influencer = Udio)],
+                    theme_dist[Actor_Group == "Institutional", .(Tema, Institutional = Udio)],
+                    by = "Tema", all = TRUE)
+theme_plot[is.na(Influencer), Influencer := 0]
+theme_plot[is.na(Institutional), Institutional := 0]
+theme_plot[, Razlika := Influencer - Institutional]
+
+ggplot(theme_plot, aes(x = reorder(Tema, Razlika), y = Razlika * 100, fill = Razlika > 0)) +
+  geom_col(width = 0.7) + geom_hline(yintercept = 0) + coord_flip() +
+  scale_fill_manual(values = c("TRUE" = "#e07b39", "FALSE" = "#1a3c5a"),
+                    labels = c("Institucije", "Influenceri")) +
+  labs(title = "Tematska specijalizacija po grupama", 
+       subtitle = paste0("JS divergencija = ", round(js_div, 3)),
+       x = NULL, y = "Razlika u udjelu (postotni bodovi)", fill = "Dominira") +
+  theme(legend.position = "bottom")
+```
+
+### Interpretacija rezultata H4
+
+Jensen-Shannon divergencija od `r sprintf("%.3f", js_div)` `r ifelse(js_div > 0.15, "premašuje", "ne premašuje")` prag od 0.15, što ukazuje na `r ifelse(js_div > 0.15, "značajnu", "neznatnu")` razliku u tematskoj specijalizaciji. Ovi rezultati `r ifelse(js_div > 0.15, "podržavaju", "ne podržavaju")` Hipotezu 4.
+
+
+## Analiza 5: Faktori uspjeha influencera (H5)
+
+Hipoteza 5 testira koji čimbenici predviđaju uspjeh influencera u privlačenju pažnje. Koristimo **višestruku regresiju** koja istovremeno analizira utjecaj više varijabli na ishod (ukupni angažman). Ova analiza nam govori koji faktori statistički značajno doprinose uspjehu, kontrolirajući pritom za utjecaj ostalih faktora.
+
+Testirani prediktori uključuju:
+
+- **log(Objave):** Broj objava (logaritmiran zbog asimetrične distribucije)
+- **Platforme:** Broj različitih platformi na kojima izvor objavljuje
+- **% Facebook/Instagram:** Udio objava na tim platformama
+- **Svećenik:** Je li izvor svećenik (da/ne)
+- **Karizmatska zajednica:** Je li izvor karizmatska zajednica (da/ne)
+
+**R²** (R-kvadrat) nam govori koliki postotak varijance u uspjehu možemo objasniti ovim faktorima. Vrijednost iznad 0.30 smatramo dobrim modelom.
+
+```{r h5-prep}
+#| label: h5-prep
+
+influencer_model_data <- influencers[, .(
+  Ukupne_interakcije = sum(INTERACTIONS, na.rm = TRUE),
+  Objave = .N,
+  Platforme = uniqueN(SOURCE_TYPE),
+  Pct_Facebook = sum(SOURCE_TYPE == "facebook") / .N * 100,
+  Pct_Instagram = sum(SOURCE_TYPE == "instagram") / .N * 100,
+  Je_svecenik = as.integer(first(ACTOR_TYPE) == "Individual Priests"),
+  Je_karizmatska = as.integer(first(ACTOR_TYPE) == "Charismatic Communities"),
+  ACTOR_TYPE = first(ACTOR_TYPE)
+), by = FROM]
+
+model_data <- influencer_model_data[Objave >= 5 & Ukupne_interakcije > 0]
+
+cat("Podaci za model:", nrow(model_data), "izvora\n")
+cat("Svećenici:", sum(model_data$Je_svecenik), "\n")
+cat("Karizmatske zajednice:", sum(model_data$Je_karizmatska), "\n")
+cat("Laički influenceri:", sum(model_data$Je_svecenik == 0 & model_data$Je_karizmatska == 0), "\n")
+```
+
+```{r h5-regression}
+#| label: h5-regression
+
+model_summary <- NULL
+
+if (nrow(model_data) >= 10) {
+  
+  model_h5 <- lm(log(Ukupne_interakcije + 1) ~ log(Objave) + Platforme + 
+                   Pct_Facebook + Pct_Instagram + Je_svecenik + Je_karizmatska,
+                 data = model_data)
+  
+  model_summary <- summary(model_h5)
+  
+  coef_df <- data.frame(
+    Prediktor = rownames(model_summary$coefficients),
+    Koeficijent = model_summary$coefficients[, "Estimate"],
+    SE = model_summary$coefficients[, "Std. Error"],
+    t = model_summary$coefficients[, "t value"],
+    p = model_summary$coefficients[, "Pr(>|t|)"]
+  )
+  rownames(coef_df) <- NULL
+  
+  coef_df$Znac <- ifelse(coef_df$p < 0.001, "***", 
+                        ifelse(coef_df$p < 0.01, "**", 
+                               ifelse(coef_df$p < 0.05, "*", "")))
+  
+  coef_df %>%
+    mutate(Koeficijent = sprintf("%.3f", Koeficijent),
+           SE = sprintf("%.3f", SE),
+           t = sprintf("%.2f", t),
+           p = ifelse(p < 0.001, "< 0.001", sprintf("%.3f", p))) %>%
+    kable(col.names = c("Prediktor", "β", "SE", "t", "p", ""),
+          caption = paste0("Tablica 12. Regresijski model za log(Ukupne interakcije). R² = ", round(model_summary$r.squared, 3))) %>%
+    kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+  
+} else {
+  cat("Nedovoljno podataka za regresiju\n")
+}
+```
+
+```{r h5-model-fit}
+#| label: h5-model-fit
+
+if (!is.null(model_summary)) {
+  tibble(Metrika = c("R²", "Prilagođeni R²", "F", "N"),
+         Vrijednost = c(sprintf("%.3f", model_summary$r.squared),
+                   sprintf("%.3f", model_summary$adj.r.squared),
+                   sprintf("%.2f", model_summary$fstatistic[1]),
+                   nrow(model_data)),
+         Prag = c("> 0.30", "", "", ""),
+         Rezultat = c(ifelse(model_summary$r.squared > 0.30, "H5 podržana", "H5 djelomično podržana"), "", "", "")) %>%
+    kable(caption = "Tablica 13. Statistike prilagodbe modela") %>%
+    kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+}
+```
+
+### Vizualizacija regresijskih koeficijenata
+
+Graf ispod prikazuje procijenjene koeficijente i njihove intervale pouzdanosti. Ako interval pouzdanosti ne prelazi nulu (vertikalna crtkana linija), prediktor je statistički značajan. Pozitivni koeficijenti znače da varijabla povećava uspjeh, negativni da ga smanjuje.
+
+```{r fig-h5-coef}
+#| label: fig-h5-coef
+#| fig-cap: "Regresijski koeficijenti s 95% intervalima pouzdanosti. Ako interval ne prelazi nulu, efekt je statistički značajan."
+#| fig-height: 5
+
+if (!is.null(model_summary)) {
+  
+  coef_plot_data <- data.frame(
+    Varijabla = rownames(model_summary$coefficients)[-1],
+    Koeficijent = model_summary$coefficients[-1, "Estimate"],
+    SE = model_summary$coefficients[-1, "Std. Error"]
+  )
+  coef_plot_data$CI_low <- coef_plot_data$Koeficijent - 1.96 * coef_plot_data$SE
+  coef_plot_data$CI_high <- coef_plot_data$Koeficijent + 1.96 * coef_plot_data$SE
+  
+  ggplot(coef_plot_data, aes(x = reorder(Varijabla, Koeficijent), y = Koeficijent)) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+    geom_point(size = 3, color = "#e07b39") +
+    geom_errorbar(aes(ymin = CI_low, ymax = CI_high), width = 0.2, color = "#e07b39") +
+    coord_flip() +
+    labs(title = "Faktori uspjeha influencera",
+         subtitle = paste0("R² = ", round(model_summary$r.squared, 3), 
+                          " (model objašnjava ", round(model_summary$r.squared * 100, 1), "% varijance)"),
+         x = NULL, y = "Regresijski koeficijent (95% CI)")
+  
+} else {
+  ggplot() + 
+    annotate("text", x = 0.5, y = 0.5, label = "Nedovoljno podataka za model", size = 6) + 
+    theme_void()
+}
+```
+
+### Interpretacija rezultata H5
+
+```{r h5-interpretation}
+#| echo: false
+#| results: asis
+
+if (!is.null(model_summary)) {
+  cat(paste0("Model objašnjava ", round(model_summary$r.squared * 100, 1), "% varijance u uspjehu influencera (R² = ", round(model_summary$r.squared, 3), "). "))
+  
+  if (model_summary$r.squared > 0.30) {
+    cat("Ova vrijednost premašuje prag od 0.30, što ukazuje na dobar model. ")
+  } else {
+    cat("Ova vrijednost ne premašuje prag od 0.30, što sugerira da postoje drugi važni faktori koje model ne uključuje. ")
+  }
+  
+  # Find significant predictors
+  sig_preds <- coef_df[coef_df$p < 0.05 & coef_df$Prediktor != "(Intercept)", "Prediktor"]
+  if (length(sig_preds) > 0) {
+    cat(paste0("Statistički značajni prediktori su: ", paste(sig_preds, collapse = ", "), "."))
+  }
+}
+```
+
+
+# Rasprava
+
+## Sažetak nalaza
+
+```{r summary-table}
+#| label: summary-table
+
+h5_val <- if (!is.null(model_summary)) sprintf("R² = %.3f", model_summary$r.squared) else "N/A"
+h5_res <- if (!is.null(model_summary)) ifelse(model_summary$r.squared > 0.30, "Podržana", "Djelomično") else "N/A"
+
+tibble(
+  Hipoteza = c("H1: Nejednakost pažnje", "H2: Institucionalni deficit", 
+               "H3: Divergencija platformi", "H4: Tematska diferencijacija", "H5: Faktori uspjeha"),
+  Nalaz = c(paste0("Gini=", round(gini_influencers, 3), ", R²=", round(r_squared_inf, 3)),
+            paste0("W=", format(wilcox_result$statistic, big.mark = ","), ", p", 
+                   ifelse(wilcox_result$p.value < 0.001, "<0.001", paste0("=", round(wilcox_result$p.value, 3)))),
+            paste0("V=", round(cramers_v, 3)), paste0("JS=", round(js_div, 3)), h5_val),
+  Rezultat = c(ifelse(gini_influencers > 0.70 & r_squared_inf > 0.85, "Podržana", "Djelomično"),
+               ifelse(wilcox_result$p.value < 0.05, "Podržana", "Nije podržana"),
+               ifelse(cramers_v > 0.20, "Podržana", "Nije podržana"),
+               ifelse(js_div > 0.15, "Podržana", "Nije podržana"), h5_res)
+) %>%
+  kable(caption = "Tablica 14. Sažetak testiranja hipoteza") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+## Implikacije nalaza
+
+Ova studija pruža prvu sustavnu analizu katoličkih influencera u hrvatskom digitalnom prostoru. Nalazi potvrđuju da principi ekonomije pažnje razvijeni u komercijalnim kontekstima vrijede i za religijsku komunikaciju.
+
+**Za crkvenu komunikacijsku strategiju**, rezultati dokumentiraju institucionalni deficit pažnje koji strateška prilagodba može adresirati. Institucije možda trebaju razviti osobnije glasove, iskoristiti pojedinačne svećenike kao komunikacijske resurse ili prihvatiti podjelu rada gdje influenceri pokrivaju devocijski angažman dok se institucije fokusiraju na autoritativne komunikacijske funkcije.
+
+**Za akademsko razumijevanje**, studija proširuje literaturu o ekonomiji pažnje na religijske kontekste te pruža empirijski temelj za daljnja istraživanja dinamike religijskih influencera u digitalnom prostoru.
+
+## Ograničenja
+
+Studija ima nekoliko ograničenja koja treba uzeti u obzir. Fokusiramo se na javno dostupni sadržaj, isključujući privatnu komunikaciju. Klasifikacija aktera temelji se na automatiziranom prepoznavanju uzoraka koje može pogrešno kategorizirati nejasne izvore. Metrike angažmana bilježe vidljive interakcije, ali ne i pasivnu konzumaciju ili duhovni utjecaj sadržaja.
+
+
+# Zaključak
+
+Ova studija pruža prvu sustavnu analizu katoličkih influencera u hrvatskom digitalnom prostoru. Nalazi pokazuju da katolički influenceri postižu značajno različite obrasce angažmana od institucionalnih crkvenih aktera, da se platformske strategije znatno razlikuju među kategorijama te da pažnja slijedi distribuciju potencijskog zakona s ekstremnom koncentracijom. Ovi rezultati proširuju akademsku literaturu o ekonomiji pažnje na religijske kontekste te nude praktične uvide za strategiju crkvene komunikacije.
+
+
+# Literatura {.unnumbered}
+
+Abidin, C. (2018). Internet Celebrity. Emerald Publishing.
+
+Davenport, T. H., & Beck, J. C. (2001). The Attention Economy. Harvard Business School Press.
+
+Goldhaber, M. H. (1997). The attention economy and the net. First Monday, 2(4).
+
+Simon, H. A. (1971). Designing organizations for an information rich world. Johns Hopkins Press.
+
+van Dijck, J., Poell, T., & de Waal, M. (2018). The Platform Society. Oxford University Press.
+
+
+```{r session-info}
+#| label: session-info
+
+sessionInfo()
+```

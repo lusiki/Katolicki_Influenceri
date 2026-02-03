@@ -1,0 +1,35 @@
+# Data files (too large / not for public distribution)
+*.rds
+*.RData
+*.rda
+*.csv
+*.xlsx
+data/
+
+# R session files
+.Rhistory
+.Rproj.user/
+.RData
+*.Rproj
+
+# Quarto render output
+_site/
+_freeze/
+*_files/
+
+# OS files
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*~
+*.tmp
+*.bak
+*.swp
+
+# IDE
+.vscode/
+.idea/
